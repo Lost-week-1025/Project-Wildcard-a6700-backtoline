@@ -796,8 +796,11 @@ __attribute__((visibility("default"))) void _init(void) {
     }
 
     __atomic_store_n(&g_ready, 1, __ATOMIC_RELEASE);
-    int cur = get_look_pack_impl();
+    /* Always initialize cleanly to standard Sony Stock (0) on fresh inject so any
+     * Fuji/FX2 pmap persisted by Sony into /setting/BACKUP on a prior shutdown is
+     * cleared back to Stock; the user switches to FX2 or Fujifilm from the menu. */
+    int cur = apply_look_pack_impl(0) ? 0 : get_look_pack_impl();
     out_s("CURRENT_PACK="); out_u64((u64)(cur >= 0 ? cur : 9)); out_s(" (0=Stock 1=FX2 2=Fuji8Sim)\n");
-    out_s("RESULT=APPLY_OK feature=looks_pack_ram_v2 packs=Stock,FX2_FL23,Fuji8Sim_XMP\n");
+    out_s("RESULT=APPLY_OK feature=looks_pack_ram_v2 packs=Stock,FX2_FL23,Fuji8Sim_LmatV4\n");
     flush_result();
 }

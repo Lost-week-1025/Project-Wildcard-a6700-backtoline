@@ -4,7 +4,7 @@
 
 One 10-second USB plug-in from **macOS**, **Windows**, or an **Android phone (USB-OTG)** installs two native Sony menus directly into camera RAM — giving you instant on-camera toggles for **4K 3:2 Open Gate (`3840 × 2560`, 24p NTSC / 25p & 50p PAL)**, **independent 3:2 Playback Fix**, **SD Card Speed Bypass**, **Power-Off Shutter Curtain**, **FX30 Cine EI / Cine EI Quick**, and a live **Creative Looks Pack Switcher** (**Stock**, **FX2 FL2/FL3**, and **8 Hardware Fujifilm Film Simulations** with full live native Sony menu names).
 
-Nothing is ever written to camera flash. Pulling the battery for 10 seconds always returns your a6700 to **100% factory stock**.
+Nothing is ever written to camera flash. Pulling the battery for 10 seconds clears Project Wildcard from RAM and returns the camera firmware to stock (**NOT a factory reset** — your custom buttons, My Menu, Memory Recall presets, LUTs, and settings stay completely untouched).
 
 ![Sony a6700 3840x2560 Open Gate in Gyroflow](assets/gyroflow_proof.jpg)
 
@@ -26,7 +26,7 @@ Toggle any feature **ON** or **OFF** anytime right on the camera:
 | **Cine EI / Quick** | Unlocks Sony FX30-style **Cine EI** & **Cine EI Quick** with dual Base ISO (`800 / 2500`) + LUTs | After setting ON here, go to **`Shooting → Image Quality/Rec → Log Shooting Setting`** |
 
 ### 2. `Exposure/Color → Color/Tone → Creative Looks`
-Switch hardware ISP color packs live anytime (**zero reboot needed** — real-time in **Stills, 4K Video, and EVF**). Sony's native **`Creative Look`** menu, `Fn` screen, headers, and help descriptions automatically rename to match your active pack:
+Always starts cleanly on standard **Sony Stock** on fresh load — switch hardware ISP color packs live anytime (**zero reboot needed** — real-time in **Stills, 4K Video, and EVF**). Sony's native **`Creative Look`** menu, `Fn` screen, headers, and help descriptions automatically rename to match your active pack:
 
 | Pack | Active Creative Look Slots & Live Camera UI Names | Untouched 100% Sony Stock |
 |---|---|---|
@@ -101,13 +101,15 @@ Works out of the box on **M1 / M2 / M3 / M4** and **Intel Macs** (macOS bundles 
 
 ---
 
-## Returning to 100% Factory Stock
+## Unloading Back to Stock Firmware (NOT a Factory Reset)
+
+Unloading only clears Project Wildcard from RAM — **it is NOT a factory reset** and never wipes your custom buttons, My Menu, Memory Recall presets, user LUTs, or camera settings.
 
 - **Instant in-camera toggle:** Switch any toggle in **`Wildcard`** to **OFF** or set **`Creative Looks`** to **`Stock`** anytime.
-- **Full cold reset back to 100% factory stock:**
+- **Full RAM clear back to stock firmware:**
   1. If you enabled **Cine EI**, switch **`Shooting → Image Quality/Rec → Log Shooting Setting → Off`** first (Sony saves the active Log Shooting setting across reboots; if you rebooted while still in Cine EI, simply re-load Wildcard + toggle Cine EI ON, set Log Shooting → Off, then pull battery).
   2. If you used **FX2** or **Fujifilm 8-Sim** looks, select **`Stock`** inside **`Creative Looks`** (or run **Restore Stock Looks** in the Windows/Mac/Android loader) and **power the camera OFF normally once** so Sony clears its cached Creative Look tables cleanly.
-  3. **Pull the battery for 10 seconds** → both AP Linux RAM and CP sensor RAM reset cleanly to **100% factory stock**.
+  3. **Pull the battery for 10 seconds** → both AP Linux RAM and CP sensor RAM reset cleanly to stock firmware while keeping all your personal camera settings intact.
 
 ---
 
