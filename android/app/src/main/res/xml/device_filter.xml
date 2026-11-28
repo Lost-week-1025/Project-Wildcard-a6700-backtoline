@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sony ILCE-6700 Mass Storage (MSC): VID 0x054C (1356), PID 0x0E76 (3702) -->
+    <usb-device vendor-id="1356" product-id="3702" />
+    <!-- Sony Service Mode (Jiritsu / Senser): VID 0x054C (1356), PID 0x0336 (822) -->
+    <usb-device vendor-id="1356" product-id="822" />
+</resources>

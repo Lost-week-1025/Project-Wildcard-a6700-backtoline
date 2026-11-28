@@ -14,6 +14,11 @@ logs/
 # Build intermediates
 *.o
 .zig-cache/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+dist/
 
 # OS / editor noise
 .DS_Store

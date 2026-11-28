@@ -437,6 +437,14 @@ def _make_channel(jiritsu, allowed):
                     pass
                 _dispose_driver(msc)
 
+                if sys.platform == "win32":
+                    print(
+                        f"\n[WINDOWS] Waiting up to {int(self.wait)}s for Sony Service Mode (054C:{jiritsu.SVC_PID:04X})...\n"
+                        "          First run on Windows? KEEP THIS WINDOW OPEN -> open Zadig ->\n"
+                        f"          Options -> List All Devices -> select Sony (054C:{jiritsu.SVC_PID:04X}) ->\n"
+                        "          install libusb-win32! This launcher will continue automatically.\n"
+                    )
+
                 deadline = time.time() + self.wait
                 while time.time() < deadline:
                     time.sleep(0.75)
@@ -650,7 +658,7 @@ def cmd_wildcard(jiritsu_mod=None) -> list[tuple[str, str]]:
             "PROJECT WILDCARD a6700 IS LIVE IN CAMERA RAM!",
             "You can unplug USB now. Open your camera menus:",
             "  1. Setup -> Operation Customize -> Wildcard",
-            "     (4K Open Gate 3:2 | SD Speed Bypass | Power-Off Shutter | Cine EI)",
+            "     (4K Open Gate 3:2 | 3:2 Playback Fix | SD Speed Bypass | Shutter | Cine EI)",
             "  2. Exposure/Color -> Color/Tone -> Creative Looks",
             "     (Stock | FX2 FL2/FL3 | Fujifilm 8-Sim with live full names)",
         ],

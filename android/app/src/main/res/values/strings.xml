@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Wildcard a6700</string>
+    <string name="subtitle">100% Zero-Flash RAM Loader · Sony ILCE-6700 FW v2.00</string>
+    <string name="btn_load">Load Project Wildcard a6700</string>
+    <string name="btn_clean">Clean /tmp/jiritsu</string>
+    <string name="btn_restore">Restore Stock Looks</string>
+    <string name="btn_selftest">Offline Self-Test</string>
+    <string name="checklist_title">Before Plugging USB-C OTG</string>
+    <string name="checklist_body">1. Camera Menu → Setup → USB → USB Power Supply: OFF (prevents phone OTG brownout)\n2. USB Connection Mode → Mass Storage (MSC)\n3. Cold-boot camera with Mode Dial on Photo / Stills (not Movie)\n4. On first run, tap Allow twice (MSC 0E76 &amp; Service 0336) and check Always.</string>
+</resources>

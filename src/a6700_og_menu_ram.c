@@ -144,6 +144,12 @@
 #define APPFW_SEQ_ID_MOVIE_FMT      0xCAU
 #define APPFW_SEQ_ID_DISP_UPDATE    0x32FU
 
+/* appFw live Movie File Format & 4K Rec Frame Rate getters (0-arg, RAII-locked) */
+#define APPFW_GET_MOVIE_FMT_OFF     0x22DE378ULL
+#define APPFW_GET_FPS_HS4K_OFF      0x22F9514ULL
+#define APPFW_GET_FPS_S4K_OFF       0x22F958CULL
+#define APPFW_GET_FPS_SI4K_OFF      0x22F967CULL
+
 /* Sony native Movie File Format RIDs */
 #define RID_XAVC_HS_4K 0x0200856FU
 #define RID_XAVC_S_4K  0x0200851EU
@@ -181,10 +187,11 @@
 #define LOOK_RID_OPT_HELP      0x02FFFFC0U
 #define OG_RID_EMPTY           0x02FFFFFEU
 
-#define OG_ROW_COUNT           4U
+#define OG_ROW_COUNT           5U
 #define LOOK_ROW_COUNT         6U
 #define LOOK_PACK_COUNT        3U
 #define OG_VTABLE_SLOTS        32U
+#define OG_LIBMPR_PB_IDX       7U /* pbmpr_cmp_res @ 0x15e4e4 */
 
 /* ---- Syscall wrappers ---------------------------------------------------- */
 static inline i64 sc6(i64 n, i64 a, i64 b, i64 c, i64 d, i64 e, i64 f) {
@@ -748,6 +755,143 @@ static void pb_unmap_all(void) {
 static const u8 OG_H2160_BYTES[4] = { 0x70, 0x08, 0x00, 0x00 };
 static const u8 OG_H2560_BYTES[4] = { 0x00, 0x0a, 0x00, 0x00 };
 
+static int pb_verify_guards(i64 av_fd) {
+    for (u32 p = 0; p < OG_PB_CODE_PAGE_COUNT; p++) {
+        if (!pb_verify_masked_page(p, g_pb_code[p].page_va)) return 0;
+        if (sys_pread64(av_fd, g_iobuf, 4096ULL, OG_AVCAM_PHYS + OG_PB_CODE_PAGES[p].page_off) != 4096 ||
+            !pb_verify_masked_page(p, g_iobuf)) return 0;
+    }
+    return mem_eq(g_pb_data_va + (OG_PB_DATA_GUARD_OFF - OG_PB_DATA_PAGE_OFF), OG_PB_DATA_GUARD, OG_PB_DATA_GUARD_LEN);
+}
+static int pb_dry_check_sites(void) {
+    for (u32 i = 0; i < OG_PB_CODE_SITE_COUNT; i++) {
+        const struct og_pb_code_site *s = &OG_PB_CODE_SITES[i];
+        const u8 *cur = g_pb_code[s->page_idx].page_va + (s->file_off - OG_PB_CODE_PAGES[s->page_idx].page_off);
+        if (!mem_eq(cur, s->stock, 4U) && !mem_eq(cur, s->target, 4U)) return 0;
+    }
+    const u8 *pd = g_pb_data_va + (OG_PB_DATA_SITE_OFF - OG_PB_DATA_PAGE_OFF);
+    return mem_eq(pd, OG_PB_DATA_OLD, 4U) || mem_eq(pd, OG_PB_DATA_NEW, 4U);
+}
+static void pb_write_sites(int enable) {
+    u8 *pd = g_pb_data_va + (OG_PB_DATA_SITE_OFF - OG_PB_DATA_PAGE_OFF);
+    if (!enable && !mem_eq(pd, OG_PB_DATA_OLD, 4U)) {
+        __atomic_store_n((volatile u32 *)pd, rd_u32(OG_PB_DATA_OLD), __ATOMIC_RELEASE);
+        clean_dcache_range((u64)pd, 4ULL);
+    }
+    int touched_c = 0;
+    for (u32 i = 0; i < OG_PB_CODE_SITE_COUNT; i++) {
+        const struct og_pb_code_site *s = &OG_PB_CODE_SITES[i];
+        const u8 *want = enable ? s->target : s->stock;
+        u8 *p = g_pb_code[s->page_idx].page_va + (s->file_off - OG_PB_CODE_PAGES[s->page_idx].page_off);
+        if (!mem_eq(p, want, 4U)) {
+            __atomic_store_n((volatile u32 *)p, rd_u32(want), __ATOMIC_RELEASE);
+            touched_c = 1;
+        }
+    }
+    if (touched_c) pb_sync_all_code_icache();
+    if (enable && !mem_eq(pd, OG_PB_DATA_NEW, 4U)) {
+        __atomic_store_n((volatile u32 *)pd, rd_u32(OG_PB_DATA_NEW), __ATOMIC_RELEASE);
+        clean_dcache_range((u64)pd, 4ULL);
+    }
+}
+static int pb_verify_sites(i64 av_fd, int enable) {
+    for (u32 i = 0; i < OG_PB_CODE_SITE_COUNT; i++) {
+        const struct og_pb_code_site *s = &OG_PB_CODE_SITES[i];
+        const u8 *want = enable ? s->target : s->stock;
+        const u8 *cur = g_pb_code[s->page_idx].page_va + (s->file_off - OG_PB_CODE_PAGES[s->page_idx].page_off);
+        if (!mem_eq(cur, want, 4U) || !av_kview_eq(av_fd, s->file_off, want, 4U)) return 0;
+    }
+    const u8 *wd = enable ? OG_PB_DATA_NEW : OG_PB_DATA_OLD;
+    return mem_eq(g_pb_data_va + (OG_PB_DATA_SITE_OFF - OG_PB_DATA_PAGE_OFF), wd, 4U) &&
+           av_kview_eq(av_fd, OG_PB_DATA_SITE_OFF, wd, 4U);
+}
+static int og_write_cp_cells(int enable, int is_pal) {
+    for (u32 i = 0; i < OG_CP_CELL_COUNT; i++) {
+        const struct og_cp_cell *c = &OG_CP_CELLS[i];
+        const u8 *want = enable ? c->target : c->stock;
+        u8 *p = cp_dma_read_span(c->cp_va, c->len, 0, 0);
+        if (!p || !mem_eq(p, want, c->len)) { if (!cp_dma_write_contig(c->cp_va, want, c->len)) return 0; }
+    }
+    if (is_pal) {
+        for (u32 i = 0; i < OG_CP50_CELL_COUNT; i++) {
+            const struct og_cp_cell *c = &OG_CP50_CELLS[i];
+            const u8 *want = enable ? c->target : c->stock;
+            u8 *p = cp_dma_read_span(c->cp_va, c->len, 0, 0);
+            if (!p || !mem_eq(p, want, c->len)) { if (!cp_dma_write_contig(c->cp_va, want, c->len)) return 0; }
+        }
+    }
+    for (u32 i = 0; i < OG_LCDFILL_CELL_COUNT; i++) {
+        const struct og_cp_cell8 *c = &OG_LCDFILL_CELLS[i];
+        const u8 *want = enable ? c->target : c->stock;
+        u8 *p = cp_dma_read_span(c->cp_va, c->len, 0, 0);
+        if (!p || !mem_eq(p, want, c->len)) { if (!cp_dma_write_contig(c->cp_va, want, c->len)) return 0; }
+    }
+    return 1;
+}
+static int og_write_cp_isp_drv(int enable, int is_pal) {
+    for (u32 i = 0; i < OG_ISP_REC_COUNT; i++) {
+        const struct og_isp_rec *r = &OG_ISP_RECS[i];
+        if (r->pal_only && !is_pal) continue;
+        const u8 *wsha = enable ? r->target_sha : r->stock_sha;
+        const u8 *wval = enable ? r->target : r->stock;
+        u8 *p = cp_dma_read_span(r->cp_va, 3000U, 0, 0);
+        u8 dig[32];
+        if (!p || (sha_buf(p, 3000ULL, dig), !mem_eq(dig, wsha, 32U))) {
+            if (!cp_dma_write_sparse(r->cp_va, 3000U, r->offs, wval, r->count)) return 0;
+        }
+    }
+    for (u32 i = 0; i < OG_COL1_DRV_COUNT; i++) {
+        const struct og_col1_drv *d = &OG_COL1_DRVS[i];
+        const u8 *want = enable ? (is_pal ? d->pal_new : d->ntsc_new) : (is_pal ? d->pal_old : d->ntsc_old);
+        u8 *p = cp_dma_read_span(d->cp_va, CP_DRVPARAM_LEN, 0, 0);
+        if (!p || !cp_check_sparse(p, OG_DRV_COL1_OFFS, want, OG_DRV_COL1_DIFFS)) {
+            if (!cp_dma_write_sparse(d->cp_va, CP_DRVPARAM_LEN, OG_DRV_COL1_OFFS, want, OG_DRV_COL1_DIFFS)) return 0;
+        }
+    }
+    if (is_pal) {
+        const u8 *want = enable ? OG_DRV_830_NEW : OG_DRV_830_OLD;
+        u8 *p5 = cp_dma_read_span(CP_DRVPARAM_830, CP_DRVPARAM_LEN, 0, 0);
+        if (!p5 || !cp_check_sparse(p5, OG_DRV_830_OFFS, want, OG_DRV_830_COUNT)) {
+            if (!cp_dma_write_sparse(CP_DRVPARAM_830, CP_DRVPARAM_LEN, OG_DRV_830_OFFS, want, OG_DRV_830_COUNT)) return 0;
+        }
+    }
+    return 1;
+}
+static int og_write_cp_sizetbl(int enable) {
+    const u8 *want = enable ? OG_SIZETBL_NEW : OG_SIZETBL_OLD;
+    u8 *pS = cp_dma_read_span(OG_SIZETBL_SITE_VA, 4U, 0, 0);
+    return (pS && mem_eq(pS, want, 4U)) || cp_dma_write_contig(OG_SIZETBL_SITE_VA, want, 4U);
+}
+static int og_write_ap_m19(int enable, u8 *av_map) {
+    for (u32 i = 0; i < OG_LIBMPR_SITE_COUNT; i++) {
+        const struct og_mp_site *s = &OG_LIBMPR_SITES[i];
+        const u8 *want = enable ? s->target : s->stock;
+        u64 va = find_mapped_slice("/libmpr.so", s->file_off, s->len, 1u, 0, 0, 0);
+        if (!va || !mem_eq((const u8 *)va, want, s->len)) {
+            if (!cow_write_libmpr(s->file_off, want, s->len)) return 0;
+        }
+    }
+    for (u32 i = 0; i < OG_AVCAM_BLOB_COUNT; i++) {
+        const struct og_av_patch *p = &OG_AVCAM_BLOBS[i];
+        const u8 *want = enable ? p->target : p->stock;
+        u8 *dst = av_map + p->file_off;
+        if (!mem_eq(dst, want, p->len)) {
+            for (u8 k = 0; k < p->len; k++) dst[k] = want[k];
+            clean_dcache_range((u64)dst, p->len);
+        }
+    }
+    const u8 *hwant = enable ? OG_H2560_BYTES : OG_H2160_BYTES;
+    for (u32 i = 0; i < OG_AVCAM_HPATCH_COUNT; i++) {
+        u32 pk = OG_AVCAM_HPACKED[i]; u32 off = pk & 0x7FFFFFFFU; u8 len = (pk & 0x80000000U) ? 4U : 2U;
+        u8 *dst = av_map + off;
+        if (!mem_eq(dst, hwant, len)) {
+            for (u8 k = 0; k < len; k++) dst[k] = hwant[k];
+            clean_dcache_range((u64)dst, len);
+        }
+    }
+    return 1;
+}
+
 static int og_run_toggle_atomic(int enable) {
     int ok = 0;
     u32 dmm_handle = 0;
@@ -775,19 +919,13 @@ static int og_run_toggle_atomic(int enable) {
     u8 *av_map = (u8 *)av_map_raw;
     if (!pb_map_all(av_fd)) goto out_unmap;
 
-    /* Guard check: 3 PB code pages (mapped + kview) + 56B PB data guard + 3 CP code pages */
+    /* Guard check: 3 CP code pages + 3 PB code pages (mapped + kview) + 56B PB data guard */
     for (u32 i = 0; i < 3U; i++) {
         u8 *p = cp_dma_read_span(OG_ID_PAGES[i].cp_va, CP_PAGE, 0, 0);
         u8 dig[32];
         if (!p || (sha_buf(p, CP_PAGE, dig), !mem_eq(dig, OG_ID_PAGES[i].sha256, 32U))) goto out_unmap;
     }
-    for (u32 p = 0; p < OG_PB_CODE_PAGE_COUNT; p++) {
-        if (!pb_verify_masked_page(p, g_pb_code[p].page_va)) goto out_unmap;
-        if (sys_pread64(av_fd, g_iobuf, 4096ULL, OG_AVCAM_PHYS + OG_PB_CODE_PAGES[p].page_off) != 4096 ||
-            !pb_verify_masked_page(p, g_iobuf)) goto out_unmap;
-    }
-    if (!mem_eq(g_pb_data_va + (OG_PB_DATA_GUARD_OFF - OG_PB_DATA_PAGE_OFF), OG_PB_DATA_GUARD, OG_PB_DATA_GUARD_LEN))
-        goto out_unmap;
+    if (!pb_verify_guards(av_fd)) goto out_unmap;
 
     /* Ensure DmmCfg 0x57f = 0x016D5A00 when enabling (handles warm-sleep CP reset too!) */
     if (enable && !ensure_dmm57f_expanded()) goto out_unmap;
@@ -855,150 +993,23 @@ static int og_run_toggle_atomic(int enable) {
         const u8 *cur = av_map + off;
         if (!mem_eq(cur, OG_H2160_BYTES, len) && !mem_eq(cur, OG_H2560_BYTES, len)) goto out_unmap;
     }
-    for (u32 i = 0; i < OG_PB_CODE_SITE_COUNT; i++) {
-        const struct og_pb_code_site *s = &OG_PB_CODE_SITES[i];
-        const u8 *cur = g_pb_code[s->page_idx].page_va + (s->file_off - OG_PB_CODE_PAGES[s->page_idx].page_off);
-        if (!mem_eq(cur, s->stock, 4U) && !mem_eq(cur, s->target, 4U)) goto out_unmap;
-    }
-    {
-        const u8 *cur = g_pb_data_va + (OG_PB_DATA_SITE_OFF - OG_PB_DATA_PAGE_OFF);
-        if (!mem_eq(cur, OG_PB_DATA_OLD, 4U) && !mem_eq(cur, OG_PB_DATA_NEW, 4U)) goto out_unmap;
-    }
+    if (!pb_dry_check_sites()) goto out_unmap;
 
-    /* PASS 2: Write in safe hardware order!
-     *   When disabling (enable==0): PB data FIRST -> PB code -> M19/libmpr -> CP tables
-     *   When enabling  (enable==1): CP tables -> libmpr/M19 -> PB code FIRST -> PB data LAST */
-    if (!enable) {
-        u8 *pd = g_pb_data_va + (OG_PB_DATA_SITE_OFF - OG_PB_DATA_PAGE_OFF);
-        if (!mem_eq(pd, OG_PB_DATA_OLD, 4U)) {
-            __atomic_store_n((volatile u32 *)pd, rd_u32(OG_PB_DATA_OLD), __ATOMIC_RELEASE);
-            clean_dcache_range((u64)pd, 4ULL);
-        }
-        int touched_c = 0;
-        for (u32 i = 0; i < OG_PB_CODE_SITE_COUNT; i++) {
-            const struct og_pb_code_site *s = &OG_PB_CODE_SITES[i];
-            u8 *p = g_pb_code[s->page_idx].page_va + (s->file_off - OG_PB_CODE_PAGES[s->page_idx].page_off);
-            if (!mem_eq(p, s->stock, 4U)) {
-                __atomic_store_n((volatile u32 *)p, rd_u32(s->stock), __ATOMIC_RELEASE);
-                touched_c = 1;
-            }
-        }
-        if (touched_c) pb_sync_all_code_icache();
-    }
-
-    /* CP tables (Col-1 cells, PAL 50p cells, LCD fill, ISP recs, CSDrvParams, SizeTbl) */
-    for (u32 i = 0; i < OG_CP_CELL_COUNT; i++) {
-        const struct og_cp_cell *c = &OG_CP_CELLS[i];
-        const u8 *want = enable ? c->target : c->stock;
-        u8 *p = cp_dma_read_span(c->cp_va, c->len, 0, 0);
-        if (!p || !mem_eq(p, want, c->len)) { if (!cp_dma_write_contig(c->cp_va, want, c->len)) goto out_unmap; }
-    }
-    if (is_pal) {
-        for (u32 i = 0; i < OG_CP50_CELL_COUNT; i++) {
-            const struct og_cp_cell *c = &OG_CP50_CELLS[i];
-            const u8 *want = enable ? c->target : c->stock;
-            u8 *p = cp_dma_read_span(c->cp_va, c->len, 0, 0);
-            if (!p || !mem_eq(p, want, c->len)) { if (!cp_dma_write_contig(c->cp_va, want, c->len)) goto out_unmap; }
-        }
-    }
-    for (u32 i = 0; i < OG_LCDFILL_CELL_COUNT; i++) {
-        const struct og_cp_cell8 *c = &OG_LCDFILL_CELLS[i];
-        const u8 *want = enable ? c->target : c->stock;
-        u8 *p = cp_dma_read_span(c->cp_va, c->len, 0, 0);
-        if (!p || !mem_eq(p, want, c->len)) { if (!cp_dma_write_contig(c->cp_va, want, c->len)) goto out_unmap; }
-    }
-    for (u32 i = 0; i < OG_ISP_REC_COUNT; i++) {
-        const struct og_isp_rec *r = &OG_ISP_RECS[i];
-        if (r->pal_only && !is_pal) continue;
-        const u8 *want_sha = enable ? r->target_sha : r->stock_sha;
-        const u8 *want_val = enable ? r->target : r->stock;
-        u8 *p = cp_dma_read_span(r->cp_va, 3000U, 0, 0);
-        u8 dig[32];
-        if (!p || (sha_buf(p, 3000ULL, dig), !mem_eq(dig, want_sha, 32U))) {
-            if (!cp_dma_write_sparse(r->cp_va, 3000U, r->offs, want_val, r->count)) goto out_unmap;
-        }
-    }
-    for (u32 i = 0; i < OG_COL1_DRV_COUNT; i++) {
-        const struct og_col1_drv *d = &OG_COL1_DRVS[i];
-        const u8 *want = enable ? (is_pal ? d->pal_new : d->ntsc_new) : (is_pal ? d->pal_old : d->ntsc_old);
-        u8 *p = cp_dma_read_span(d->cp_va, CP_DRVPARAM_LEN, 0, 0);
-        if (!p || !cp_check_sparse(p, OG_DRV_COL1_OFFS, want, OG_DRV_COL1_DIFFS)) {
-            if (!cp_dma_write_sparse(d->cp_va, CP_DRVPARAM_LEN, OG_DRV_COL1_OFFS, want, OG_DRV_COL1_DIFFS)) goto out_unmap;
-        }
-    }
-    if (is_pal) {
-        const u8 *want = enable ? OG_DRV_830_NEW : OG_DRV_830_OLD;
-        u8 *p5 = cp_dma_read_span(CP_DRVPARAM_830, CP_DRVPARAM_LEN, 0, 0);
-        if (!p5 || !cp_check_sparse(p5, OG_DRV_830_OFFS, want, OG_DRV_830_COUNT)) {
-            if (!cp_dma_write_sparse(CP_DRVPARAM_830, CP_DRVPARAM_LEN, OG_DRV_830_OFFS, want, OG_DRV_830_COUNT)) goto out_unmap;
-        }
-    }
-    {
-        const u8 *want = enable ? OG_SIZETBL_NEW : OG_SIZETBL_OLD;
-        u8 *pS = cp_dma_read_span(OG_SIZETBL_SITE_VA, 4U, 0, 0);
-        if (!pS || !mem_eq(pS, want, 4U)) {
-            if (!cp_dma_write_contig(OG_SIZETBL_SITE_VA, want, 4U)) goto out_unmap;
-        }
-    }
-
-    /* libmpr.so (exact 8 verified sites) + av-cam.bin (475 M19 sites) */
-    for (u32 i = 0; i < OG_LIBMPR_SITE_COUNT; i++) {
-        const struct og_mp_site *s = &OG_LIBMPR_SITES[i];
-        const u8 *want = enable ? s->target : s->stock;
-        u64 va = find_mapped_slice("/libmpr.so", s->file_off, s->len, 1u, 0, 0, 0);
-        if (!va || !mem_eq((const u8 *)va, want, s->len)) {
-            if (!cow_write_libmpr(s->file_off, want, s->len)) goto out_unmap;
-        }
-    }
-    for (u32 i = 0; i < OG_AVCAM_BLOB_COUNT; i++) {
-        const struct og_av_patch *p = &OG_AVCAM_BLOBS[i];
-        const u8 *want = enable ? p->target : p->stock;
-        u8 *dst = av_map + p->file_off;
-        if (!mem_eq(dst, want, p->len)) {
-            for (u8 k = 0; k < p->len; k++) dst[k] = want[k];
-            clean_dcache_range((u64)dst, p->len);
-        }
-    }
-    for (u32 i = 0; i < OG_AVCAM_HPATCH_COUNT; i++) {
-        u32 pk = OG_AVCAM_HPACKED[i]; u32 off = pk & 0x7FFFFFFFU; u8 len = (pk & 0x80000000U) ? 4U : 2U;
-        const u8 *want = enable ? OG_H2560_BYTES : OG_H2160_BYTES;
-        u8 *dst = av_map + off;
-        if (!mem_eq(dst, want, len)) {
-            for (u8 k = 0; k < len; k++) dst[k] = want[k];
-            clean_dcache_range((u64)dst, len);
-        }
-    }
-
+    /* PASS 2: Strict hardware dependency order!
+     *   Enabling  (enable==1): cold AP (M19 + PB code->data) FIRST, then live CP (cells -> ISP/Drv -> SizeTbl LAST)
+     *   Disabling (enable==0): live CP in REVERSE (SizeTbl -> ISP/Drv -> cells) FIRST, then PB (data->code) + AP M19 */
     if (enable) {
-        int touched_c = 0;
-        for (u32 i = 0; i < OG_PB_CODE_SITE_COUNT; i++) {
-            const struct og_pb_code_site *s = &OG_PB_CODE_SITES[i];
-            u8 *p = g_pb_code[s->page_idx].page_va + (s->file_off - OG_PB_CODE_PAGES[s->page_idx].page_off);
-            if (!mem_eq(p, s->target, 4U)) {
-                __atomic_store_n((volatile u32 *)p, rd_u32(s->target), __ATOMIC_RELEASE);
-                touched_c = 1;
-            }
-        }
-        if (touched_c) pb_sync_all_code_icache();
-        u8 *pd = g_pb_data_va + (OG_PB_DATA_SITE_OFF - OG_PB_DATA_PAGE_OFF);
-        if (!mem_eq(pd, OG_PB_DATA_NEW, 4U)) {
-            __atomic_store_n((volatile u32 *)pd, rd_u32(OG_PB_DATA_NEW), __ATOMIC_RELEASE);
-            clean_dcache_range((u64)pd, 4ULL);
-        }
+        if (!og_write_ap_m19(1, av_map)) goto out_unmap;
+        pb_write_sites(1);
+        if (!og_write_cp_cells(1, is_pal) || !og_write_cp_isp_drv(1, is_pal) || !og_write_cp_sizetbl(1)) goto out_unmap;
+    } else {
+        if (!og_write_cp_sizetbl(0) || !og_write_cp_isp_drv(0, is_pal) || !og_write_cp_cells(0, is_pal)) goto out_unmap;
+        pb_write_sites(0);
+        if (!og_write_ap_m19(0, av_map)) goto out_unmap;
     }
 
     /* PASS 3: Verify key sites end-to-end incl. pread64 kernel view! */
-    for (u32 i = 0; i < OG_PB_CODE_SITE_COUNT; i++) {
-        const struct og_pb_code_site *s = &OG_PB_CODE_SITES[i];
-        const u8 *want = enable ? s->target : s->stock;
-        const u8 *cur = g_pb_code[s->page_idx].page_va + (s->file_off - OG_PB_CODE_PAGES[s->page_idx].page_off);
-        if (!mem_eq(cur, want, 4U) || !av_kview_eq(av_fd, s->file_off, want, 4U)) goto out_unmap;
-    }
-    {
-        const u8 *want = enable ? OG_PB_DATA_NEW : OG_PB_DATA_OLD;
-        if (!mem_eq(g_pb_data_va + (OG_PB_DATA_SITE_OFF - OG_PB_DATA_PAGE_OFF), want, 4U) ||
-            !av_kview_eq(av_fd, OG_PB_DATA_SITE_OFF, want, 4U)) goto out_unmap;
-    }
+    if (!pb_verify_sites(av_fd, enable)) goto out_unmap;
     for (u32 i = 0; i < OG_AVCAM_BLOB_COUNT; i++) {
         const struct og_av_patch *p = &OG_AVCAM_BLOBS[i];
         const u8 *want = enable ? p->target : p->stock;
@@ -1372,6 +1383,42 @@ static int og_probe_live_on(void) {
     return res;
 }
 
+/* ---- Independent 3:2 Playback Fix Toggle (avdec8k + pbmpr_cmp_res) ------- *
+ * Lets users disable the 671 MB 8K decode pool if Album <-> Shooting feels   *
+ * slower, without touching Open Gate recording or pulling the battery.       */
+static int pb_probe_live_on(void) {
+    i64 av_fd = sys_open("/dev/mem", O_RDONLY, 0);
+    if (av_fd < 0) return -1;
+    int on = av_kview_eq(av_fd, OG_PB_DATA_SITE_OFF, OG_PB_DATA_NEW, 4U) ? 1 : 0;
+    sys_close(av_fd);
+    return on;
+}
+static int pb_run_toggle_atomic(int enable) {
+    int ok = 0;
+    i64 av_fd = sys_open("/dev/mem", O_RDWR, 0);
+    if (av_fd < 0) return 0;
+    if (!pb_map_all(av_fd)) goto out_pb;
+    if (!pb_verify_guards(av_fd) || !pb_dry_check_sites()) goto out_pb;
+
+    const struct og_mp_site *ms = &OG_LIBMPR_SITES[OG_LIBMPR_PB_IDX];
+    u64 mva = find_mapped_slice("/libmpr.so", ms->file_off, ms->len, 1u, 0, 0, 0);
+    if (!mva || (!mem_eq((const u8 *)mva, ms->stock, ms->len) && !mem_eq((const u8 *)mva, ms->target, ms->len))) goto out_pb;
+
+    /* Safe hardware order: enable = libmpr -> PB(code->data); disable = PB(data->code) -> libmpr */
+    if (enable && !mem_eq((const u8 *)mva, ms->target, ms->len) && !cow_write_libmpr(ms->file_off, ms->target, ms->len))
+        goto out_pb;
+    pb_write_sites(enable);
+    if (!enable && !mem_eq((const u8 *)mva, ms->stock, ms->len) && !cow_write_libmpr(ms->file_off, ms->stock, ms->len))
+        goto out_pb;
+
+    ok = pb_verify_sites(av_fd, enable);
+
+out_pb:
+    pb_unmap_all();
+    sys_close(av_fd);
+    return ok;
+}
+
 /* ---- Sony Native Live Video Pipeline Reload (seq 0xCA + seq 0x32F) ------- */
 static void reload_movie_pipeline(void) {
     if (!g_appfw_base || !g_usleep) return;
@@ -1385,12 +1432,34 @@ static void reload_movie_pipeline(void) {
     is_running_fn  is_run  = (is_running_fn)(g_appfw_base + APPFW_SEQ_IS_RUNNING_OFF);
     void *mgr = get_mgr();
     if (!mgr) return;
-    start_s(mgr, APPFW_SEQ_ID_MOVIE_FMT, 0);
-    g_usleep(50000U);
-    for (u32 w = 0; w < 50U && is_run(mgr, APPFW_SEQ_ID_MOVIE_FMT); w++) g_usleep(50000U);
+    /* Retry seq 0xCA up to 3x if appFw drops it while 0x260/menu transition is busy:
+     * a real CP + ISP sensor pipeline reload runs >= 150ms (w >= 2); dropped calls exit in < 50ms. */
+    for (u32 attempt = 0; attempt < 3U; attempt++) {
+        start_s(mgr, APPFW_SEQ_ID_MOVIE_FMT, 0);
+        g_usleep(50000U);
+        u32 w = 0;
+        for (; w < 60U && is_run(mgr, APPFW_SEQ_ID_MOVIE_FMT); w++) g_usleep(50000U);
+        if (w >= 2U) break;
+        if (attempt + 1U < 3U) g_usleep(350000U);
+    }
     start_d(mgr, APPFW_SEQ_ID_DISP_UPDATE, 0, 1U);
     g_usleep(50000U);
     for (u32 w = 0; w < 30U && is_run(mgr, APPFW_SEQ_ID_DISP_UPDATE); w++) g_usleep(50000U);
+}
+
+/* ---- 4K Rec Frame Rate Guard (protects Open Gate from 30p/60p/100p/120p) - */
+static int og_fps_is_supported(void) {
+    if (!g_appfw_base) return 1;
+    typedef u32 (*u32_void_fn)(void);
+    u32 fmt = ((u32_void_fn)(g_appfw_base + APPFW_GET_MOVIE_FMT_OFF))();
+    u32 fps = 7U;
+    if (fmt == 6U)      fps = ((u32_void_fn)(g_appfw_base + APPFW_GET_FPS_HS4K_OFF))();
+    else if (fmt == 7U) fps = ((u32_void_fn)(g_appfw_base + APPFW_GET_FPS_S4K_OFF))();
+    else if (fmt == 9U) fps = ((u32_void_fn)(g_appfw_base + APPFW_GET_FPS_SI4K_OFF))();
+    else return 1; /* HD or non-4K format */
+    if (fps == 4U || fps == 7U) return 1; /* 24p or '-' */
+    if (g_is_pal == 1 && (fps == 1U || fps == 3U)) return 1; /* 50p / 25p on PAL */
+    return 0; /* 60p(0), 30p(2), 120p(5), 100p(6), or 50p(1) on NTSC */
 }
 
 /* =========================================================================
@@ -1462,6 +1531,7 @@ static text_set_cstr_fn  g_orig_set_cstr;
 static accessor_ptr_fn   g_orig_acc_grp_desc;
 static accessor_ptr_fn   g_orig_acc_row_desc;
 static accessor_u32_fn   g_orig_acc_row_vis;
+static accessor_u32_fn   g_orig_acc_row_en;
 static accessor_u32_fn   g_orig_acc_get_val;
 static accessor_u32_fn   g_orig_acc_item_grp;
 static accessor_ptr_fn   g_orig_acc_row_struct;
@@ -1469,10 +1539,12 @@ static accessor_ptr_fn   g_orig_acc_grp_struct;
 
 /* Live UI, 0x260 busy dialog & toggle state */
 static volatile int  g_og_on;
+static volatile int  g_pb_on;
 static volatile int  g_sd_on;
 static volatile int  g_shutter_on;
 static volatile int  g_cine_on;
-static volatile int  g_look_pack; /* 0=Stock, 1=FX2 FL2/3, 2=Fujifilm 4-Sim, -1=unavailable */
+static volatile int  g_og_fps_warn;
+static volatile int  g_look_pack; /* 0=Stock, 1=FX2 FL2/3, 2=Fujifilm 8-Sim, -1=unavailable */
 static volatile int  g_busy;
 static volatile int  g_busy_spin;
 static int           g_busy_pending;
@@ -1581,12 +1653,14 @@ static void og_busy_hide(void) {
 
 static const char *const kRowLabels[OG_ROW_COUNT] = {
     "4K Open Gate (3:2)",
+    "3:2 Playback Fix",
     "SD Speed Bypass",
     "Power-Off Shutter",
     "Cine EI / Quick",
 };
 static const char *const kRowHelp[OG_ROW_COUNT] = {
-    "Enables 3840x2560 (3:2) 4K 24p/25p/50p Open Gate + 3:2 playback fix.",
+    "3840x2560 (3:2) 4K 24p/25p/50p Open Gate + 3:2 playback fix (hides 30/60/100/120p).",
+    "Enables in-camera 3:2 playback (8K decode pool). Turn OFF if Album feels slow.",
     "Bypasses SD card speed-class lock for 120p and All-Intra on V60/V30 cards.",
     "Unlocks Setup > Setup Option > Anti-dust Function > Shutter When Pwr OFF.",
     "Unlocks Shooting > Image Quality/Rec > Log Shooting Setting (Cine EI / Quick + Base ISO).",
@@ -1635,11 +1709,27 @@ static int cur_our_group(void) {
     if (*g == LOOK_GROUP_ID) return 2;
     return 0;
 }
+static int og_row_is_on(u32 row) {
+    if (row == 0U) return g_og_on;
+    if (row == 1U) return g_pb_on;
+    if (row == 2U) return g_sd_on;
+    if (row == 3U) return g_shutter_on;
+    return g_cine_on;
+}
 static void update_row_val_strings(void) {
-    g_row_val_str[0] = g_busy ? "Busy..." : (g_og_on ? "ON" : "OFF");
-    g_row_val_str[1] = g_sd_on ? "ON" : "OFF";
-    g_row_val_str[2] = g_shutter_on ? "ON" : "OFF";
-    g_row_val_str[3] = g_cine_on ? "ON" : "OFF";
+    if (g_busy) {
+        g_row_val_str[0] = "Busy...";
+    } else if (g_og_on) {
+        g_row_val_str[0] = "ON";
+    } else if (__atomic_load_n(&g_og_fps_warn, __ATOMIC_ACQUIRE)) {
+        g_row_val_str[0] = (g_is_pal == 1) ? "Use 25/50p" : "Use 24p";
+    } else {
+        g_row_val_str[0] = "OFF";
+    }
+    g_row_val_str[1] = g_pb_on ? "ON" : "OFF";
+    g_row_val_str[2] = g_sd_on ? "ON" : "OFF";
+    g_row_val_str[3] = g_shutter_on ? "ON" : "OFF";
+    g_row_val_str[4] = g_cine_on ? "ON" : "OFF";
     int lp = __atomic_load_n(&g_look_pack, __ATOMIC_ACQUIRE);
     if (!g_apply_look_pack || lp < 0 || lp >= (int)LOOK_PACK_COUNT) {
         g_look_val_str[0] = g_busy ? "Busy..." : "N/A";
@@ -1663,9 +1753,12 @@ static void *og_toggle_worker(void *arg) {
         int ok = og_run_toggle_atomic(r->value);
         if (ok) {
             __atomic_store_n(&g_og_on, r->value, __ATOMIC_RELEASE);
+            __atomic_store_n(&g_pb_on, r->value, __ATOMIC_RELEASE);
+            __atomic_store_n(&g_og_fps_warn, 0, __ATOMIC_RELEASE);
             reload_movie_pipeline();
         }
         g_row_val_str[0] = ok ? (r->value ? "ON" : "OFF") : "ERR";
+        if (ok) g_row_val_str[1] = r->value ? "ON" : "OFF";
     } else if (r->kind == 1U && g_apply_look_pack) {
         int ok = g_apply_look_pack(r->value);
         if (ok) {
@@ -1683,23 +1776,35 @@ static void *og_toggle_worker(void *arg) {
 
 static void dispatch_og_toggle(u32 row, int enable) {
     if (row == 1U) {
-        int ok = sd_run_toggle_atomic(enable);
-        if (ok) __atomic_store_n(&g_sd_on, enable, __ATOMIC_RELEASE);
+        int ok = pb_run_toggle_atomic(enable);
+        if (ok) __atomic_store_n(&g_pb_on, enable, __ATOMIC_RELEASE);
         g_row_val_str[1] = ok ? (enable ? "ON" : "OFF") : "ERR";
         return;
     }
     if (row == 2U) {
-        int ok = shutter_run_toggle_atomic(enable);
-        if (ok) __atomic_store_n(&g_shutter_on, enable, __ATOMIC_RELEASE);
+        int ok = sd_run_toggle_atomic(enable);
+        if (ok) __atomic_store_n(&g_sd_on, enable, __ATOMIC_RELEASE);
         g_row_val_str[2] = ok ? (enable ? "ON" : "OFF") : "ERR";
         return;
     }
     if (row == 3U) {
-        int ok = cine_run_toggle_atomic(enable);
-        if (ok) __atomic_store_n(&g_cine_on, enable, __ATOMIC_RELEASE);
+        int ok = shutter_run_toggle_atomic(enable);
+        if (ok) __atomic_store_n(&g_shutter_on, enable, __ATOMIC_RELEASE);
         g_row_val_str[3] = ok ? (enable ? "ON" : "OFF") : "ERR";
         return;
     }
+    if (row == 4U) {
+        int ok = cine_run_toggle_atomic(enable);
+        if (ok) __atomic_store_n(&g_cine_on, enable, __ATOMIC_RELEASE);
+        g_row_val_str[4] = ok ? (enable ? "ON" : "OFF") : "ERR";
+        return;
+    }
+    if (enable && !og_fps_is_supported()) {
+        __atomic_store_n(&g_og_fps_warn, 1, __ATOMIC_RELEASE);
+        g_row_val_str[0] = (g_is_pal == 1) ? "Use 25/50p" : "Use 24p";
+        return;
+    }
+    __atomic_store_n(&g_og_fps_warn, 0, __ATOMIC_RELEASE);
     if (__atomic_exchange_n(&g_busy, 1, __ATOMIC_ACQ_REL) != 0) return;
     g_req.kind = 0U;
     g_req.value = enable;
@@ -1769,12 +1874,35 @@ static void *acc_row_desc_hook(void *self, u32 key) {
         return g_look_val_rows[key - LOOK_LIST_VAL_KEY_BASE];
     return g_orig_acc_row_desc(self, key);
 }
+static int is_our_virtual_key(u32 key) {
+    return (key >= OG_OPT_CHOICE_BASE && key < OG_OPT_CHOICE_BASE + 2U) ||
+           (key >= OG_LIST_VAL_KEY_BASE && key < OG_LIST_VAL_KEY_BASE + OG_ROW_COUNT) ||
+           (key >= LOOK_OPT_CHOICE_BASE && key < LOOK_OPT_CHOICE_BASE + LOOK_PACK_COUNT) ||
+           (key >= LOOK_LIST_VAL_KEY_BASE && key < LOOK_LIST_VAL_KEY_BASE + LOOK_ROW_COUNT);
+}
+static int is_og_blocked_fps_key(u32 key) {
+    if (!__atomic_load_n(&g_og_on, __ATOMIC_ACQUIRE)) return 0;
+    switch (key) {
+        case 0x008CU: case 0x0092U: case 0x00A2U: /* 4K 60p */
+        case 0x0094U: case 0x00A4U:               /* 4K 30p */
+        case 0x008FU: case 0x0097U:               /* 4K 120p */
+        case 0x0090U: case 0x0098U:               /* 4K 100p */
+            return 1;
+        case 0x008DU: case 0x0093U: case 0x00A3U: /* 4K 50p (PAL only) */
+            return (g_is_pal == 0) ? 1 : 0;
+        default:
+            return 0;
+    }
+}
 static u32 acc_row_vis_hook(void *self, u32 key) {
-    if (key >= OG_OPT_CHOICE_BASE && key < OG_OPT_CHOICE_BASE + 2U) return 1U;
-    if (key >= OG_LIST_VAL_KEY_BASE && key < OG_LIST_VAL_KEY_BASE + OG_ROW_COUNT) return 1U;
-    if (key >= LOOK_OPT_CHOICE_BASE && key < LOOK_OPT_CHOICE_BASE + LOOK_PACK_COUNT) return 1U;
-    if (key >= LOOK_LIST_VAL_KEY_BASE && key < LOOK_LIST_VAL_KEY_BASE + LOOK_ROW_COUNT) return 1U;
+    if (is_our_virtual_key(key)) return 1U;
+    if (is_og_blocked_fps_key(key)) return 0U;
     return g_orig_acc_row_vis(self, key);
+}
+static u32 acc_row_en_hook(void *self, u32 key) {
+    if (is_our_virtual_key(key)) return 1U;
+    if (is_og_blocked_fps_key(key)) return 0U;
+    return g_orig_acc_row_en(self, key);
 }
 static u32 acc_get_val_hook(void *self, u32 gid) {
     if (gid == OG_OPT_GROUP_ID || gid == LOOK_OPT_GROUP_ID) return g_og_2a7_cur_choice;
@@ -1935,8 +2063,10 @@ static void og_set_string_rid_hook(void *sprite, u32 rid) {
 
 /* ---- 0x292 / 0x293 / 0x2A7 lifecycle & button hooks ---------------------- */
 static void *og_ctrl_292_hook(void *buf, void *a1, void *a2, void *a3, u32 a4) {
+    g_in_our_293 = 0;
     g_ret_pending = 0;
     g_our_2a7_kind = 0;
+    __atomic_store_n(&g_og_fps_warn, 0, __ATOMIC_RELEASE);
     busy_reset_state();
     return g_orig_ctrl_292(buf, a1, a2, a3, a4);
 }
@@ -1958,7 +2088,10 @@ static void og_enter_293_hook(void *ctrl, const u32 *source) {
 }
 static void *og_ctrl_293_hook(void *buf, void *a1, void *a2, void *a3, u32 a4) {
     int grp = cur_our_group();
-    if (grp) {
+    if (!grp) {
+        g_in_our_293 = 0;
+        g_our_2a7_kind = 0;
+    } else {
         g_in_our_293 = 1;
         g_our_2a7_kind = 0;
         if (!__atomic_load_n(&g_busy, __ATOMIC_ACQUIRE)) {
@@ -1975,6 +2108,9 @@ static void *og_ctrl_293_hook(void *buf, void *a1, void *a2, void *a3, u32 a4) {
             if (grp == 1) {
                 int live_og = og_probe_live_on();
                 if (live_og >= 0) __atomic_store_n(&g_og_on, live_og, __ATOMIC_RELEASE);
+                int live_pb = pb_probe_live_on();
+                if (live_pb >= 0) __atomic_store_n(&g_pb_on, live_pb, __ATOMIC_RELEASE);
+                if (og_fps_is_supported()) __atomic_store_n(&g_og_fps_warn, 0, __ATOMIC_RELEASE);
                 __atomic_store_n(&g_sd_on, sd_probe_live_on(), __ATOMIC_RELEASE);
                 __atomic_store_n(&g_shutter_on, shutter_probe_live_on(), __ATOMIC_RELEASE);
                 __atomic_store_n(&g_cine_on, cine_probe_live_on(), __ATOMIC_RELEASE);
@@ -2007,7 +2143,10 @@ static void *og_ctrl_293_hook(void *buf, void *a1, void *a2, void *a3, u32 a4) {
 }
 static void *og_view_293_hook(void *buf, void *a1, void *a2, u32 pool_idx, u32 sid) {
     int grp = cur_our_group();
-    if (!grp) return g_orig_view_293(buf, a1, a2, pool_idx, sid);
+    if (!grp) {
+        g_in_our_293 = 0;
+        return g_orig_view_293(buf, a1, a2, pool_idx, sid);
+    }
     g_in_our_293 = 1;
     g_our_2a7_kind = 0;
     u32 base = (grp == 1) ? OG_ITEM_ID_BASE : LOOK_ITEM_ID_BASE;
@@ -2032,8 +2171,7 @@ static u32 og_btn_confirm_hook(void *ctrl, void *ev) {
         if (grp == 1 && id >= OG_ITEM_ID_BASE && id < OG_ITEM_ID_BASE + OG_ROW_COUNT) {
             u32 row = id - OG_ITEM_ID_BASE;
             g_og_2a7_row = row;
-            int is_on = (row == 0U) ? g_og_on : ((row == 1U) ? g_sd_on : ((row == 2U) ? g_shutter_on : g_cine_on));
-            g_og_2a7_cur_choice = is_on ? 0U : 1U;
+            g_og_2a7_cur_choice = og_row_is_on(row) ? 0U : 1U;
             g_our_2a7_kind = 1;
             g_ret_item = id;
             g_ret_pending = 1;
@@ -2075,10 +2213,7 @@ static u32 og_2a7_confirm_hook(void *ctrl, void *ev) {
             u32 key = foc ? *foc : 0U;
             if (key >= OG_OPT_CHOICE_BASE && key < OG_OPT_CHOICE_BASE + 2U) {
                 int want_on = (key == OG_OPT_CHOICE_BASE) ? 1 : 0;
-                int cur_on  = (g_og_2a7_row == 0U) ? g_og_on
-                            : ((g_og_2a7_row == 1U) ? g_sd_on
-                            : ((g_og_2a7_row == 2U) ? g_shutter_on : g_cine_on));
-                if (want_on != cur_on) dispatch_og_toggle(g_og_2a7_row, want_on);
+                if (want_on != og_row_is_on(g_og_2a7_row)) dispatch_og_toggle(g_og_2a7_row, want_on);
             }
             g_our_2a7_kind = 0;
             u32 *item_p = menu_id_ptr(APPFW_GET_CUR_ITEM_OFF);
@@ -2344,6 +2479,7 @@ static int install_og_menu_ui(void) {
     g_orig_acc_grp_desc   = (accessor_ptr_fn)vt[2];   vt[2]   = (u64)acc_grp_desc_hook;
     g_orig_acc_row_desc   = (accessor_ptr_fn)vt[4];   vt[4]   = (u64)acc_row_desc_hook;
     g_orig_acc_row_vis    = (accessor_u32_fn)vt[50];  vt[50]  = (u64)acc_row_vis_hook;
+    g_orig_acc_row_en     = (accessor_u32_fn)vt[51];  vt[51]  = (u64)acc_row_en_hook;
     g_orig_acc_get_val    = (accessor_u32_fn)vt[82];  vt[82]  = (u64)acc_get_val_hook;
     g_orig_acc_item_grp   = (accessor_u32_fn)vt[94];  vt[94]  = (u64)acc_item_grp_hook;
     g_orig_acc_row_struct = (accessor_ptr_fn)vt[203]; vt[203] = (u64)acc_row_struct_hook;
@@ -2577,6 +2713,10 @@ __attribute__((visibility("default"))) void _init(void) {
     int dmm_ok = (id_ok && g_is_pal >= 0) ? ensure_dmm57f_expanded() : 0;
     u8 *pS = cp_dma_read_span(OG_SIZETBL_SITE_VA, 4U, 0, 0);
     g_og_on = (pS && mem_eq(pS, OG_SIZETBL_NEW, 4U)) ? 1 : 0;
+    {
+        int live_pb = pb_probe_live_on();
+        g_pb_on = (live_pb >= 0) ? live_pb : g_og_on;
+    }
     g_sd_on = sd_probe_live_on();
     shutter_cache_pid_addrs();
     g_shutter_on = shutter_probe_live_on();
@@ -2607,6 +2747,7 @@ __attribute__((visibility("default"))) void _init(void) {
     }
     out_s("MENU_INSTALLED=1 path1=Setup/OperationCustomize/Wildcard path2=ExposureColor/ColorTone/CreativeLooks og=");
     out_s(g_og_on ? "ON" : "OFF");
+    out_s(" pb32="); out_s(g_pb_on ? "ON" : "OFF");
     out_s(" sd_bypass="); out_s(g_sd_on ? "ON" : "OFF");
     out_s(" shutter="); out_s(g_shutter_on ? "ON" : "OFF");
     out_s(" cine_ei="); out_s(g_cine_on ? "ON" : "OFF");

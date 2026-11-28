@@ -2,7 +2,7 @@
 
 **100% Zero-Flash, RAM-Only Native In-Camera Menus for the Sony ILCE-6700 (a6700) on Firmware v2.00.**
 
-One 10-second USB plug-in from **macOS** or **Windows** installs two native Sony menus directly into camera RAM — giving you instant on-camera toggles for **4K 3:2 Open Gate (`3840 × 2560`, 24p/25p/50p + 3:2 playback fix)**, **SD Card Speed Bypass**, **Power-Off Shutter Curtain**, **FX30 Cine EI / Cine EI Quick**, and a live **Creative Looks Pack Switcher** (**Stock**, **FX2 FL2/FL3**, and **8 Hardware Fujifilm Film Simulations** with full live native Sony menu names).
+One 10-second USB plug-in from **macOS**, **Windows**, or an **Android phone (USB-OTG)** installs two native Sony menus directly into camera RAM — giving you instant on-camera toggles for **4K 3:2 Open Gate (`3840 × 2560`, 24p NTSC / 25p & 50p PAL)**, **independent 3:2 Playback Fix**, **SD Card Speed Bypass**, **Power-Off Shutter Curtain**, **FX30 Cine EI / Cine EI Quick**, and a live **Creative Looks Pack Switcher** (**Stock**, **FX2 FL2/FL3**, and **8 Hardware Fujifilm Film Simulations** with full live native Sony menu names).
 
 Nothing is ever written to camera flash. Pulling the battery for 10 seconds always returns your a6700 to **100% factory stock**.
 
@@ -19,7 +19,8 @@ Toggle any feature **ON** or **OFF** anytime right on the camera:
 
 | Toggle | What it does | Where to use it |
 |---|---|---|
-| **4K Open Gate (3:2)** | Switches between full-sensor **`3840 × 2560` (3:2, 10-bit 4:2:2)** across **XAVC HS 4K, XAVC S 4K, and XAVC S-I 4K All-Intra** (24p NTSC / 25p PAL / 50p PAL) with **in-camera 3:2 playback**, native 3:2 MP4 headers, and synced Gyroflow metadata (`18.76 ms` readout) — or back to stock `16:9` | Movie mode (4K formats show **`OG`** badge when ON; do not select 100p/120p while Open Gate is ON) |
+| **4K Open Gate (3:2)** | Switches between full-sensor **`3840 × 2560` (3:2, 10-bit 4:2:2)** across **XAVC HS 4K, XAVC S 4K, and XAVC S-I 4K All-Intra** (**24p NTSC / 25p & 50p PAL**) with native 3:2 MP4 headers and synced Gyroflow metadata (`18.76 ms` readout) — or cleanly back to stock `16:9`. Automatically guards against unsupported `30p / 60p / 100p / 120p` frame rates while ON. | Movie mode (`4K` formats display **`OG`** badge when ON; switch to `24p` NTSC or `25p/50p` PAL before turning ON) |
+| **3:2 Playback Fix** | Enables in-camera playback of `3840 × 2560` Open Gate clips (switches Sony's decoder to the 671 MB 8K memory pool). Automatically turns **ON** / **OFF** with Open Gate, **and** can be toggled **OFF** independently anytime if Album ↔ Shooting feels slower. | Playback / Movie mode (toggles instantly with zero reboot) |
 | **SD Speed Bypass** | Bypasses Sony's SD speed-class lockout in RAM so V60/V30 cards can shoot high-bitrate 120p and All-Intra | Movie mode (works immediately) |
 | **Power-Off Shutter** | Unlocks Sony's dust-protection shutter curtain on power-off | After setting ON here, enable **`Setup → Setup Option → Anti-dust Function → Shutter When Pwr OFF → On`** |
 | **Cine EI / Quick** | Unlocks Sony FX30-style **Cine EI** & **Cine EI Quick** with dual Base ISO (`800 / 2500`) + LUTs | After setting ON here, go to **`Shooting → Image Quality/Rec → Log Shooting Setting`** |
@@ -34,6 +35,28 @@ Switch hardware ISP color packs live anytime (**zero reboot needed** — real-ti
 | **Fujifilm 8-Sim** | `ST` → **`Provia`**, `PT` → **`Astia`**, `VV` → **`Velvia`**, `VV2` → **`Classic Neg.`**, `FL` → **`Classic Chrome`**, `IN` → **`Pro Neg. Hi`**, `SH` → **`Eterna`**, `BW` → **`Acros`** | `NT` (Neutral), `SE` (Sepia) |
 
 > **Tip:** Press the **`?` / Trash** Help button on any row inside `Wildcard` or `Creative Looks` for built-in notes right on the camera screen. The tiny graphical `[ST]`/`[FL]` stamp next to each Creative Look is a fixed bitmap icon, while all text labels, `Fn` titles, and descriptions dynamically show the active film simulation.
+
+---
+
+## Android USB-OTG App (Zero PC, Zero Root — Field Ready!)
+
+Load Project Wildcard straight from your Android phone (Android 8.0+ with USB-OTG) in ~10 seconds — no laptop required.
+
+### Download & Install
+1. Open the **[Actions → Build Android USB-OTG APK](../../actions/workflows/build-android.yml)** tab, click the latest green run, and download **`Project_Wildcard_a6700_Android_APK`** (contains `Project_Wildcard_a6700.apk`).
+   *(Or build locally from `android/` with Android Studio / Gradle 8.7 + JDK 17.)*
+2. Install `Project_Wildcard_a6700.apk` on your Android phone.
+
+### Camera Settings (Important for Android!)
+1. **`Menu → Setup → USB → USB Power Supply → Off`** *(prevents your phone's USB-OTG port from browning out trying to charge the camera battery)*.
+2. **`Menu → Setup → USB → USB Connection Mode → Mass Storage (MSC)`**.
+
+### Loading in the Field (~10 Seconds)
+1. Freshly turn your a6700 **ON** with the mode dial on **Photo / Stills** *(not Movie)*.
+2. Plug a USB-C ↔ USB-C (or OTG) data cable between your phone and the camera.
+3. Open **Wildcard a6700** and tap **`Load Project Wildcard a6700`**.
+   - **First run only:** Android will prompt twice for USB permission — once for Sony MSC (`054C:0E76`) and once ~2 seconds later for Sony Service Mode (`054C:0336`). Tap **Allow** on both (check **"Always"** so future runs are 1-tap!).
+4. Wait ~10 seconds for **`PROJECT WILDCARD a6700 IS LIVE IN CAMERA RAM!`**, unplug the cable, and shoot!
 
 ---
 
@@ -68,7 +91,7 @@ Works out of the box on **M1 / M2 / M3 / M4** and **Intel Macs** (macOS bundles 
 2. Install the **`libusb-win32`** USB driver using **[Zadig](https://zadig.akeo.ie/)**:
    - On the camera: **`Menu → Setup → USB → USB Connection Mode → Mass Storage (MSC)`**.
    - Connect the camera via USB, open **Zadig → Options → List All Devices**, select your Sony camera (`VID 054C / PID 0E76`), and replace the driver with **`libusb-win32`**.
-   - *(On the very first run, the camera switches to Sony Service Mode `PID 0336`; if Windows doesn't assign `libusb-win32` to `0336` automatically, run Zadig once more on `0336` too.)*
+   - **First-run `PID 0336` tip:** The first time you run `windows\Project_Wildcard_a6700.cmd`, the camera switches into Sony Service Mode (`VID 054C / PID 0336`) and the CMD window will pause for up to 45 seconds waiting for it. **Keep the CMD window open** while opening **Zadig → Options → List All Devices → select `054C:0336` → install `libusb-win32`** — the launcher will automatically detect `0336` and finish! *(After that one-time driver install, every future run finishes in ~10 seconds with zero prompts.)*
 
 ### Every Time You Want to Load Project Wildcard (~10 Seconds)
 1. Freshly turn your a6700 **ON** with the mode dial on **Photo / Stills**.
@@ -82,8 +105,8 @@ Works out of the box on **M1 / M2 / M3 / M4** and **Intel Macs** (macOS bundles 
 
 - **Instant in-camera toggle:** Switch any toggle in **`Wildcard`** to **OFF** or set **`Creative Looks`** to **`Stock`** anytime.
 - **Full cold reset back to 100% factory stock:**
-  1. If you enabled **Cine EI**, switch **`Log Shooting → Off`** first (Sony saves the active Log Shooting setting across reboots).
-  2. If you used **FX2** or **Fujifilm 8-Sim** looks, select **`Stock`** inside **`Creative Looks`** (or run the `[r]` Restore Stock Looks option in the launcher) and **power the camera OFF normally once** so Sony clears its cached Creative Look tables cleanly.
+  1. If you enabled **Cine EI**, switch **`Shooting → Image Quality/Rec → Log Shooting Setting → Off`** first (Sony saves the active Log Shooting setting across reboots; if you rebooted while still in Cine EI, simply re-load Wildcard + toggle Cine EI ON, set Log Shooting → Off, then pull battery).
+  2. If you used **FX2** or **Fujifilm 8-Sim** looks, select **`Stock`** inside **`Creative Looks`** (or run **Restore Stock Looks** in the Windows/Mac/Android loader) and **power the camera OFF normally once** so Sony clears its cached Creative Look tables cleanly.
   3. **Pull the battery for 10 seconds** → both AP Linux RAM and CP sensor RAM reset cleanly to **100% factory stock**.
 
 ---
@@ -92,18 +115,23 @@ Works out of the box on **M1 / M2 / M3 / M4** and **Intel Macs** (macOS bundles 
 
 - **100% Zero-Flash RAM-only:** Never touches `/dev/nflash*`, `/cp/cpapp-b.bin`, `/usr/lib/appFw.so`, or `/setting/BACKUP.BIN`. Zero CP executable code patches.
 - **Strict Firmware v2.00 SHA-256 verification:** Every payload verifies the exact on-disk SHA-256 of `/libsencore.so`, `/libmpr.so`, `/libJiritsu.so`, `/usr/lib/appFw.so`, CP code pages, and every target byte before modifying RAM. If anything doesn't match stock ILCE-6700 FW v2.00, it aborts cleanly with `0` writes.
+- **Built-in 4K Frame-Rate Guard:** While **4K Open Gate (3:2)** is ON, unsupported `30p / 60p / 100p / 120p` options are automatically hidden inside Sony's `Rec Frame Rate` menu, and enabling Open Gate while already on an unsupported rate refuses safely with **`Use 24p`** / **`Use 25/50p`** instead of crashing.
 - **Safe macOS SD card unmount:** Before detaching Apple's USB mass-storage driver, the runner walks macOS's full I/O Registry (`ioreg`, including behind USB-C hubs/docks) and runs `diskutil unmountDisk` cleanly (aborting safely if Finder/Photos is using the card).
-- **Same-session cleanup & automatic rollback:** Every staging file in `/tmp/jiritsu/` is verified via full SHA-256 readback before triggering and deleted in the exact same USB session.
+- **Same-session cleanup & automatic rollback:** Every staging file in `/tmp/jiritsu/` is verified via full SHA-256 readback before triggering and deleted in the exact same USB session across Windows, macOS, and Android.
 - **Full source included & pinned:** All 17 freestanding AArch64 `.so` modules in `payloads/` compile cleanly (`-Wall -Wextra -Werror`, `DT_NEEDED = 0`, `0 R_AARCH64_GLOB_DAT`, `< 64 KiB`) from C source in `src/` via Zig 0.13+ (`python3 src/build.py`) and are SHA-256 pinned in `payloads/manifest.json`.
 
 ---
 
 ## Troubleshooting
 
+- **Album ↔ Shooting feels slightly slower:** Sony's in-camera 3:2 Open Gate playback fix allocates a 671 MB 8K decode pool instead of the stock 190 MB 4K pool. Open **`Setup → Operation Customize → Wildcard`** and switch **`3:2 Playback Fix`** to **OFF** — Album speed returns immediately without turning off Open Gate or pulling the battery! *(Your recorded 3:2 clips are still 100% valid on your SD card and play normally on PC/Mac/phone.)*
+- **Open Gate shows `Use 24p` or `Use 25/50p`:** Your active 4K `Rec Frame Rate` is set to `30p`, `60p`, `100p`, or `120p`. Switch `Rec Frame Rate` to **`24p`** (NTSC) or **`25p` / `50p`** (PAL) first — the IMX684 sensor's 3:2 full-height readout is hardware-limited to `24p / 25p / 50p` (`4K 60p` Open Gate is intentionally not forced to preserve stability).
+- **Memory Recall (`MR 1 / 2 / 3`) presets:** Switch **4K Open Gate (3:2)** to **OFF** before turning the dial to a Memory Recall slot saved with `4K 60p / 30p / 120p`.
+- **Cine EI stuck selected after a reboot:** Sony stores the active `Log Shooting` mode in settings. Re-load Wildcard → enable **Cine EI / Quick** → set **`Log Shooting Setting → Off`** → then switch **Cine EI / Quick** back to **OFF** (or pull the battery).
 - **`dmm_57f_already_divided`:** The camera was switched to Movie mode before plugging in USB. Unplug USB → turn OFF → pull battery for **10 seconds** → keep dial on **Photo / Stills** → turn ON → plug USB MSC → re-run.
-- **`leftover files in /tmp/jiritsu/`:** Re-open `Project_Wildcard_a6700` and type **`c`** (or run `--clean`), then unplug/replug USB MSC and load again.
+- **`leftover files in /tmp/jiritsu/`:** Run **Clean `/tmp/jiritsu`** (`c` in Windows/Mac launcher, or tap **Clean `/tmp/jiritsu`** in Android app), then unplug/replug USB MSC and load again.
 - **`Could not unmount` (macOS):** Close Finder windows, Photos, or Image Capture showing the camera's SD card and re-run.
-- **4K 100p / 120p while Open Gate is ON:** The IMX684 sensor's 3:2 full-height readout supports **24p / 25p / 50p** — switch **4K Open Gate (3:2)** to **OFF** in the `Wildcard` menu before shooting 100p/120p slow motion.
+- **Windows Zadig didn't show `PID 0336`:** Run `windows\Project_Wildcard_a6700.cmd` and **leave the CMD window open** during the 45-second wait — `054C:0336` only appears in Zadig while the camera is in Service Mode.
 - **Firmware v2.00 only:** Do not attempt to bypass the firmware check on other firmware versions.
 
 ---
