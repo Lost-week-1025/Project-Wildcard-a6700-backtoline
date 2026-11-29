@@ -102,8 +102,17 @@ def verify_pmca_pin(pmca_dir: Path) -> str:
         target = pmca_dir / rel_path
         if not target.is_file():
             raise SafetyError(f"Missing pinned Sony-PMCA-RE file: {rel_path}")
-        actual = sha256_file(target)
-        if actual != expected.lower():
+        raw = target.read_bytes()
+        exp = expected.lower()
+        lf = raw.replace(b"\r\n", b"\n")
+        crlf = lf.replace(b"\n", b"\r\n")
+        candidates = {
+            hashlib.sha256(raw).hexdigest(),
+            hashlib.sha256(lf).hexdigest(),
+            hashlib.sha256(crlf).hexdigest(),
+        }
+        if exp not in candidates:
+            actual = hashlib.sha256(raw).hexdigest()
             raise SafetyError(
                 f"Modified Sony-PMCA-RE file {rel_path}: got {actual}, expected {expected}"
             )

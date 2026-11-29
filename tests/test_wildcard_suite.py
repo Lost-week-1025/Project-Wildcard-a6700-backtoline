@@ -85,6 +85,21 @@ class ZeroFlashAndPayloadTests(unittest.TestCase):
         commit = doctor.verify_pmca_pin(runner.PMCA_DIR)
         self.assertEqual(commit, "a82f5baaa8e9c3d9f28f94699e860fb2e48cc8e0")
 
+    def test_pmca_re_pin_handles_lf_and_crlf_checkouts(self):
+        import shutil
+
+        with tempfile.TemporaryDirectory() as td:
+            copy_dir = Path(td) / "pmca_lf"
+            shutil.copytree(runner.PMCA_DIR, copy_dir)
+            for pyf in copy_dir.rglob("*.py"):
+                pyf.write_bytes(pyf.read_bytes().replace(b"\r\n", b"\n"))
+            self.assertEqual(doctor.verify_pmca_pin(copy_dir), "a82f5baaa8e9c3d9f28f94699e860fb2e48cc8e0")
+            # Tampering with a single code byte must still fail closed!
+            target = copy_dir / "pmca" / "usb" / "constants.py"
+            target.write_bytes(target.read_bytes() + b"\n# tampered\n")
+            with self.assertRaises(doctor.SafetyError):
+                doctor.verify_pmca_pin(copy_dir)
+
     def test_all_17_payloads_verified(self):
         verified = runner.verify_all_payloads()
         self.assertEqual(len(verified), 17)
