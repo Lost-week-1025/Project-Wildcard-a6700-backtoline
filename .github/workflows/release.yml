@@ -82,16 +82,16 @@ jobs:
 
       - uses: microsoft/setup-msbuild@v2
 
-      - name: Build wdi-simple.exe (x64 Release)
+      - name: Build wdi-simple.exe (Release, embeds x86 + x64 + arm64 installers)
         working-directory: libwdi
         shell: cmd
-        run: msbuild libwdi.sln /m /p:Configuration=Release,Platform=x64,BuildMacros=${{ env.BUILD_MACROS }}
+        run: msbuild libwdi.sln /m /p:Configuration=Release,Platform=Win32,BuildMacros=${{ env.BUILD_MACROS }}
 
       - name: Verify & stage wdi-simple.exe
         shell: bash
         run: |
           mkdir -p out_wdi
-          cp libwdi/x64/Release/examples/wdi-simple.exe out_wdi/wdi-simple.exe
+          cp libwdi/Win32/Release/examples/wdi-simple.exe out_wdi/wdi-simple.exe
           cp libwdi/COPYING out_wdi/LICENSE-LGPL3.txt
           sha256sum out_wdi/wdi-simple.exe
 
