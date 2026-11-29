@@ -59,7 +59,7 @@ echo "[2/3] Installing USB & crypto packages (pyusb, pycryptodomex, libusb-packa
 if ! .venv_mac/bin/python -m pip install -r requirements.txt; then
   echo ""
   echo "[WARN] libusb-package wheel install failed on this Python version; trying core packages + Homebrew libusb..."
-  .venv_mac/bin/python -m pip install -r ../windows/requirements.txt || finish 1
+  .venv_mac/bin/python -m pip install "pyusb>=1.2.1" "pycryptodomex>=3.19.0" || finish 1
   if [ ! -f /opt/homebrew/lib/libusb-1.0.dylib ] && [ ! -f /usr/local/lib/libusb-1.0.dylib ]; then
     if command -v brew >/dev/null 2>&1; then
       brew install libusb || finish 1

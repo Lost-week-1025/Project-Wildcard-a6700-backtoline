@@ -1,155 +1,141 @@
+<div align="center">
+
 # Project Wildcard a6700
 
-**100% Zero-Flash, RAM-Only Native In-Camera Menus for the Sony ILCE-6700 (a6700) on Firmware v2.00.**
+**Make your Sony a6700 a Wildcard in 10 seconds.**  
+*100% Zero-Flash, RAM-Only Native In-Camera Menus for Sony ILCE-6700 (Firmware v2.00).*
 
-One 10-second USB plug-in from **macOS**, **Windows**, or an **Android phone (USB-OTG)** installs two native Sony menus directly into camera RAM — giving you instant on-camera toggles for **4K 3:2 Open Gate (`3840 × 2560`, 24p NTSC / 25p & 50p PAL)**, **independent 3:2 Playback Fix**, **SD Card Speed Bypass**, **Power-Off Shutter Curtain**, **FX30 Cine EI / Cine EI Quick**, and a live **Creative Looks Pack Switcher** (**Stock**, **FX2 FL2/FL3**, and **8 Hardware Fujifilm Film Simulations** with full live native Sony menu names).
+[![Verify & Test](https://github.com/Mehanna98/Project-Wildcard-a6700/actions/workflows/ci.yml/badge.svg)](https://github.com/Mehanna98/Project-Wildcard-a6700/actions/workflows/ci.yml)
+[![Build Android APK](https://github.com/Mehanna98/Project-Wildcard-a6700/actions/workflows/build-android.yml/badge.svg)](https://github.com/Mehanna98/Project-Wildcard-a6700/actions/workflows/build-android.yml)
+[![Latest Release](https://img.shields.io/github/v/release/Mehanna98/Project-Wildcard-a6700?label=Release&color=2ea44f)](https://github.com/Mehanna98/Project-Wildcard-a6700/releases/latest)
+![Zero Flash](https://img.shields.io/badge/Flash%20Writes-0%20Bytes%20(RAM--Only)-0969da)
+![Firmware](https://img.shields.io/badge/Target-ILCE--6700%20FW%20v2.00-orange)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
-Nothing is ever written to camera flash. Pulling the battery for 10 seconds clears Project Wildcard from RAM and returns the camera firmware to stock (**NOT a factory reset** — your custom buttons, My Menu, Memory Recall presets, LUTs, and settings stay completely untouched).
+<br>
 
 ![Sony a6700 3840x2560 Open Gate in Gyroflow](assets/gyroflow_proof.jpg)
+
+</div>
+
+---
+
+One 10-second USB plug-in from **Android (USB-OTG)**, **macOS**, or **Windows** installs two native Sony menus directly into camera RAM — giving you instant on-camera toggles for **4K 3:2 Open Gate (`3840 × 2560`, 24p NTSC / 25p & 50p PAL)**, **independent 3:2 Playback Fix**, **SD Card Speed Bypass**, **Power-Off Shutter Curtain**, **FX30 Cine EI / Cine EI Quick**, and a live **Creative Looks Pack Switcher** (**Sony Stock**, **FX2 FL2/FL3**, and **8 Hardware Fujifilm Film Simulations** with full live native Sony menu names).
+
+Nothing is **ever** written to camera flash. Pulling the battery for 10 seconds clears Project Wildcard from RAM and returns your camera firmware to stock (**NOT a factory reset** — your custom buttons, My Menu, Memory Recall presets, user LUTs, and personal settings stay completely untouched).
+
+---
+
+## 1-Click Download
+
+Grab the ready-to-run release from the **[Latest Release](https://github.com/Mehanna98/Project-Wildcard-a6700/releases/latest)** page:
+
+| Platform | Download | Setup Time | Drivers / Root Needed? |
+|---|---|---|---|
+| **Android Phone** *(USB-OTG, Android 8.0+)* | **`Project_Wildcard_a6700.apk`** | ~30 sec once | **None** (Zero PC, Zero Root — field ready!) |
+| **macOS** *(Apple Silicon M1–M4 & Intel)* | **`Project_Wildcard_a6700_Desktop.zip`** | ~30 sec once | **None** (zero Homebrew, bundles `libusb`) |
+| **Windows 10 / 11** | **`Project_Wildcard_a6700_Desktop.zip`** | ~30 sec once | **1-Click Built-In** (`00_Setup_WinUSB_Driver.cmd` — **no Zadig!**) |
 
 ---
 
 ## Native In-Camera Menus (Zero Reboot Needed)
 
-After one quick USB run, unplug the cable and control everything straight from the camera's own menus:
+After one 10-second USB load, unplug the cable and control everything straight inside your Sony menus:
 
 ### 1. `Setup → Operation Customize → Wildcard`
 Toggle any feature **ON** or **OFF** anytime right on the camera:
 
-| Toggle | What it does | Where to use it |
+| Toggle | What It Unlocks | Where to Use It |
 |---|---|---|
-| **4K Open Gate (3:2)** | Switches between full-sensor **`3840 × 2560` (3:2, 10-bit 4:2:2)** across **XAVC HS 4K, XAVC S 4K, and XAVC S-I 4K All-Intra** (**24p NTSC / 25p & 50p PAL**) with native 3:2 MP4 headers and synced Gyroflow metadata (`18.76 ms` readout) — or cleanly back to stock `16:9`. Automatically guards against unsupported `30p / 60p / 100p / 120p` frame rates while ON. | Movie mode (`4K` formats display **`OG`** badge when ON; switch to `24p` NTSC or `25p/50p` PAL before turning ON) |
-| **3:2 Playback Fix** | Enables in-camera playback of `3840 × 2560` Open Gate clips (switches Sony's decoder to the 671 MB 8K memory pool). Automatically turns **ON** / **OFF** with Open Gate, **and** can be toggled **OFF** independently anytime if Album ↔ Shooting feels slower. | Playback / Movie mode (toggles instantly with zero reboot) |
-| **SD Speed Bypass** | Bypasses Sony's SD speed-class lockout in RAM so V60/V30 cards can shoot high-bitrate 120p and All-Intra | Movie mode (works immediately) |
-| **Power-Off Shutter** | Unlocks Sony's dust-protection shutter curtain on power-off | After setting ON here, enable **`Setup → Setup Option → Anti-dust Function → Shutter When Pwr OFF → On`** |
-| **Cine EI / Quick** | Unlocks Sony FX30-style **Cine EI** & **Cine EI Quick** with dual Base ISO (`800 / 2500`) + LUTs | After setting ON here, go to **`Shooting → Image Quality/Rec → Log Shooting Setting`** |
+| **4K Open Gate (3:2)** | Full-sensor **`3840 × 2560` (3:2, 10-bit 4:2:2)** across **XAVC HS 4K, XAVC S 4K, and XAVC S-I 4K All-Intra** (**24p NTSC / 25p & 50p PAL**) with native 3:2 MP4 headers and synced Gyroflow metadata (`18.76 ms` readout) — or cleanly back to stock `16:9`. Built-in frame-rate guard hides unsupported `30p / 60p / 100p / 120p` while ON. | Movie mode (`4K` formats show an **`OG`** badge when ON; switch to `24p` NTSC or `25p/50p` PAL before toggling ON) |
+| **3:2 Playback Fix** | Enables in-camera playback of `3840 × 2560` Open Gate clips (switches Sony's decoder to the 671 MB 8K pool). Automatically follows Open Gate **and** can be toggled **OFF** independently anytime if Album ↔ Shooting feels slower. | Playback / Movie mode (instant, zero reboot) |
+| **SD Speed Bypass** | Bypasses Sony's SD speed-class lockout in RAM so V60/V30 cards can shoot high-bitrate 120p and All-Intra. | Movie mode (works immediately) |
+| **Power-Off Shutter** | Unlocks Sony's anti-dust shutter curtain on power-off. | After ON here, enable **`Setup → Setup Option → Anti-dust Function → Shutter When Pwr OFF → On`** |
+| **Cine EI / Quick** | Unlocks Sony FX30-style **Cine EI** & **Cine EI Quick** with dual Base ISO (`800 / 2500`) + LUT monitoring. | After ON here, open **`Shooting → Image Quality/Rec → Log Shooting Setting`** |
 
 ### 2. `Exposure/Color → Color/Tone → Creative Looks`
-Always starts cleanly on standard **Sony Stock** on fresh load — switch hardware ISP color packs live anytime (**zero reboot needed** — real-time in **Stills, 4K Video, and EVF**). Sony's native **`Creative Look`** menu, `Fn` screen, headers, and help descriptions automatically rename to match your active pack:
+Always boots cleanly on **Sony Stock** on fresh load — switch hardware ISP color packs live anytime (**zero reboot**, real-time in **Stills, 4K Video, and EVF**). Sony's native `Creative Look` list, `Fn` screen, headers, and help text automatically rename to match the active pack:
 
 | Pack | Active Creative Look Slots & Live Camera UI Names | Untouched 100% Sony Stock |
 |---|---|---|
-| **Stock** | All 10 original Sony Creative Looks & native names | All 10 (`ST PT NT VV VV2 FL IN SH BW SE`) |
+| **Stock** *(Default)* | All 10 original Sony Creative Looks & native names | All 10 (`ST PT NT VV VV2 FL IN SH BW SE`) |
 | **FX2 (FL2 / FL3)** | `IN` → **`FL2 (Film 2)`**, `SH` → **`FL3 (Film 3)`** | `ST PT NT VV VV2 FL BW SE` |
-| **Fujifilm 8-Sim** | `ST` → **`Provia`**, `PT` → **`Astia`**, `VV` → **`Velvia`**, `VV2` → **`Classic Neg.`**, `FL` → **`Classic Chrome`**, `IN` → **`Pro Neg. Hi`**, `SH` → **`Eterna`**, `BW` → **`Acros`** | `NT` (Neutral), `SE` (Sepia) |
+| **Fujifilm 8-Sim** *(v4.0 Lmat)* | `ST` → **`Provia`**, `PT` → **`Astia`**, `VV` → **`Velvia`**, `VV2` → **`Classic Neg.`**, `FL` → **`Classic Chrome`**, `IN` → **`Pro Neg. Hi`**, `SH` → **`Eterna`**, `BW` → **`Acros`** | `NT` (Neutral), `SE` (Sepia) |
 
-> **Tip:** Press the **`?` / Trash** Help button on any row inside `Wildcard` or `Creative Looks` for built-in notes right on the camera screen. The tiny graphical `[ST]`/`[FL]` stamp next to each Creative Look is a fixed bitmap icon, while all text labels, `Fn` titles, and descriptions dynamically show the active film simulation.
-
----
-
-## Android USB-OTG App (Zero PC, Zero Root — Field Ready!)
-
-Load Project Wildcard straight from your Android phone (Android 8.0+ with USB-OTG) in ~10 seconds — no laptop required.
-
-### Download & Install
-1. Open the **[Actions → Build Android USB-OTG APK](../../actions/workflows/build-android.yml)** tab, click the latest green run, and download **`Project_Wildcard_a6700_Android_APK`** (contains `Project_Wildcard_a6700.apk`).
-   *(Or build locally from `android/` with Android Studio / Gradle 8.7 + JDK 17.)*
-2. Install `Project_Wildcard_a6700.apk` on your Android phone.
-
-### Camera Settings (Important for Android!)
-1. **`Menu → Setup → USB → USB Power Supply → Off`** *(prevents your phone's USB-OTG port from browning out trying to charge the camera battery)*.
-2. **`Menu → Setup → USB → USB Connection Mode → Mass Storage (MSC)`**.
-
-### Loading in the Field (~10 Seconds)
-1. Freshly turn your a6700 **ON** with the mode dial on **Photo / Stills** *(not Movie)*.
-2. Plug a USB-C ↔ USB-C (or OTG) data cable between your phone and the camera.
-3. Open **Wildcard a6700** and tap **`Load Project Wildcard a6700`**.
-   - **First run only:** Android will prompt twice for USB permission — once for Sony MSC (`054C:0E76`) and once ~2 seconds later for Sony Service Mode (`054C:0336`). Tap **Allow** on both (check **"Always"** so future runs are 1-tap!).
-4. Wait ~10 seconds for **`PROJECT WILDCARD a6700 IS LIVE IN CAMERA RAM!`**, unplug the cable, and shoot!
+> **Tip:** Press the **`?` / Trash** Help button on any row inside `Wildcard` or `Creative Looks` for built-in notes right on your camera screen. See [docs/CREATIVE_LOOKS.md](docs/CREATIVE_LOOKS.md) for the full color-science breakdown.
 
 ---
 
-## macOS Quick Start (Apple Silicon & Intel — Zero Homebrew / No Drivers Needed)
+## 10-Second Quick Start
 
-Works out of the box on **M1 / M2 / M3 / M4** and **Intel Macs** (macOS bundles `libusb` automatically via `libusb-package` — no Homebrew and no USB driver installation required).
+Before connecting USB on **any** platform:
+- Set **`Menu → Setup → USB → USB Connection Mode → Mass Storage (MSC)`** on your a6700.
+- Start from a fresh power-on with the mode dial on **Photo / Stills** *(not Movie — lets Open Gate expand the 3:2 video buffer cleanly)*.
 
-### Prerequisites
-- **Python 3.9+** (install from [python.org](https://www.python.org/downloads/macos/) or run `xcode-select --install`).
-- On the camera: **`Menu → Setup → USB → USB Connection Mode → Mass Storage (MSC)`**.
+### Android Phone (USB-OTG — Field Ready)
+1. Download **`Project_Wildcard_a6700.apk`** from **[Releases](https://github.com/Mehanna98/Project-Wildcard-a6700/releases/latest)** and install it.
+2. On your a6700, also set **`Menu → Setup → USB → USB Power Supply → Off`** *(prevents your phone from trying to charge the camera battery)*.
+3. Plug a USB-C ↔ USB-C (or OTG) data cable between your phone and camera, open **Wildcard a6700**, and tap **`Load Project Wildcard a6700`**.
+   - *First run only:* tap **Allow** (and check **"Always"**) on both Android USB prompts (`054C:0E76` and `054C:0336`).
+4. Wait ~10 seconds for **`PROJECT WILDCARD a6700 IS LIVE IN CAMERA RAM!`**, unplug, and shoot!
 
-### Every Time You Want to Load Project Wildcard (~10 Seconds)
-1. Turn your a6700 **ON** fresh (after a normal power-off or 10-second battery pull) while the mode dial is on **Photo / Stills** *(important! Leave the dial on Photo before plugging in so Open Gate's 3:2 video buffer expands cleanly before Movie mode initializes)*.
-2. Plug the camera into your Mac via USB and select **Mass Storage (MSC)** *(close Photos / Image Capture if they pop up)*.
-3. Open **`mac/Project_Wildcard_a6700.command`** (double-click it, or from Terminal):
+### macOS (Apple Silicon M1–M4 & Intel)
+1. Install **Python 3.9+** ([python.org](https://www.python.org/downloads/macos/) or `xcode-select --install`).
+2. Download and unzip **`Project_Wildcard_a6700_Desktop.zip`** from **[Releases](https://github.com/Mehanna98/Project-Wildcard-a6700/releases/latest)**.
+3. **First time only (unlock Apple Gatekeeper for downloaded scripts):** open Terminal and run:
    ```bash
-   chmod +x mac/*.command
-   ./mac/Project_Wildcard_a6700.command
+   xattr -cr ~/Downloads/Project_Wildcard_a6700
+   chmod +x ~/Downloads/Project_Wildcard_a6700/mac/*.command
    ```
-   - On the very first launch, it automatically sets up `.venv_mac` and verifies all 17 payloads' SHA-256 hashes offline.
-   - Press **Return**, enter your Mac login password when prompted *(needed once so macOS cleanly unmounts the SD card and hands USB control to Project Wildcard)*, and wait ~10 seconds for **`PROJECT WILDCARD a6700 IS LIVE IN CAMERA RAM!`**.
-4. Unplug USB — both **`Wildcard`** and **`Creative Looks`** menus are live on your camera!
+   *(Adjust the folder path if you unzipped it somewhere else — you can also type `xattr -cr ` and drag the folder into Terminal.)*
+4. Plug your a6700 in (Photo dial, MSC mode; close Photos / Image Capture if they open) and double-click **`mac/Project_Wildcard_a6700.command`**.
+5. Press **Return**, enter your Mac password once *(so macOS cleanly unmounts the SD card and hands USB control to Wildcard)*, wait ~10 seconds, unplug, and shoot!
 
-*(Optional: you can also run `./mac/setup_mac.command` ahead of time for offline setup with zero camera contact.)*
+### Windows 10 / 11 (1-Click Zero-Zadig Setup)
+1. Install **Python 3.10+** from [python.org](https://www.python.org/downloads/) *(check **"Add Python to PATH"**)*.
+2. Download and unzip **`Project_Wildcard_a6700_Desktop.zip`** from **[Releases](https://github.com/Mehanna98/Project-Wildcard-a6700/releases/latest)**.
+3. **One-time driver setup (no Zadig required):** plug your a6700 in (power ON, Mass Storage mode) and double-click **`windows\00_Setup_WinUSB_Driver.cmd`**. Accept the Administrator prompt — it automatically installs Microsoft **WinUSB** for both `054C:0E76` and `054C:0336` in one shot.
+   - *(Already installed `libusb-win32` with Zadig? That continues working automatically too!)*
+   - *(Want normal Windows Explorer SD-card access back anytime? Double-click **`windows\99_Restore_Normal_Windows_USB.cmd`** — restores standard Windows USB Mass Storage in 3 seconds.)*
+4. **Daily 10-second load (no Admin needed):** double-click **`windows\Project_Wildcard_a6700.cmd`** and press **Enter** → unplug USB when it says **`DONE!`**!
+   - *(Type **`S`** in the launcher anytime to run **`--doctor`** — passively checks what Windows sees and tells you the exact fix in plain English.)*
 
 ---
 
-## Windows Quick Start
-
-### One-Time Setup
-1. Install **Python 3.10+** from [python.org](https://www.python.org/downloads/) (check **"Add Python to PATH"**).
-2. Install the **`libusb-win32`** USB driver using **[Zadig](https://zadig.akeo.ie/)**:
-   - On the camera: **`Menu → Setup → USB → USB Connection Mode → Mass Storage (MSC)`**.
-   - Connect the camera via USB, open **Zadig → Options → List All Devices**, select your Sony camera (`VID 054C / PID 0E76`), and replace the driver with **`libusb-win32`**.
-   - **First-run `PID 0336` tip:** The first time you run `windows\Project_Wildcard_a6700.cmd`, the camera switches into Sony Service Mode (`VID 054C / PID 0336`) and the CMD window will pause for up to 45 seconds waiting for it. **Keep the CMD window open** while opening **Zadig → Options → List All Devices → select `054C:0336` → install `libusb-win32`** — the launcher will automatically detect `0336` and finish! *(After that one-time driver install, every future run finishes in ~10 seconds with zero prompts.)*
-
-### Every Time You Want to Load Project Wildcard (~10 Seconds)
-1. Freshly turn your a6700 **ON** with the mode dial on **Photo / Stills**.
-2. Connect USB in **Mass Storage (MSC)** mode.
-3. Double-click **`windows\Project_Wildcard_a6700.cmd`** and press **Enter** *(automatically runs first-time Python setup & offline SHA-256 checks if needed)*.
-4. Wait ~10 seconds for **`DONE! You can unplug USB now.`**, unplug USB, and enjoy both native menus!
+## Field Pro-Tip: Swap Batteries Without Losing Wildcard
+Want to swap NP-FZ100 batteries mid-shoot without re-loading Project Wildcard?  
+Plug a **USB-C PD power bank** into the camera's USB-C port while you swap the battery — the camera stays powered continuously and **Project Wildcard stays live in RAM**!
 
 ---
 
 ## Unloading Back to Stock Firmware (NOT a Factory Reset)
 
-Unloading only clears Project Wildcard from RAM — **it is NOT a factory reset** and never wipes your custom buttons, My Menu, Memory Recall presets, user LUTs, or camera settings.
+Unloading only clears Project Wildcard from RAM — **it is NOT a factory reset** and never erases your custom buttons, My Menu, Memory Recall presets, user LUTs, or personal settings:
 
-- **Instant in-camera toggle:** Switch any toggle in **`Wildcard`** to **OFF** or set **`Creative Looks`** to **`Stock`** anytime.
+- **Instant in-camera toggle:** Switch any toggle in **`Wildcard`** to **OFF** or pick **`Stock`** in **`Creative Looks`** anytime.
 - **Full RAM clear back to stock firmware:**
-  1. If you enabled **Cine EI**, switch **`Shooting → Image Quality/Rec → Log Shooting Setting → Off`** first (Sony saves the active Log Shooting setting across reboots; if you rebooted while still in Cine EI, simply re-load Wildcard + toggle Cine EI ON, set Log Shooting → Off, then pull battery).
-  2. If you used **FX2** or **Fujifilm 8-Sim** looks, select **`Stock`** inside **`Creative Looks`** (or run **Restore Stock Looks** in the Windows/Mac/Android loader) and **power the camera OFF normally once** so Sony clears its cached Creative Look tables cleanly.
-  3. **Pull the battery for 10 seconds** → both AP Linux RAM and CP sensor RAM reset cleanly to stock firmware while keeping all your personal camera settings intact.
+  1. If you used **Cine EI**, set **`Shooting → Image Quality/Rec → Log Shooting Setting → Off`** first.
+  2. If you used **FX2** or **Fujifilm 8-Sim**, select **`Stock`** in **`Creative Looks`** (or run **Restore Creative Looks** in the loader) and **power the camera OFF normally once** so Sony clears its cached look table cleanly.
+  3. **Pull the battery for 10 seconds** → both AP Linux RAM and CP sensor RAM return 100% to stock firmware.
 
 ---
 
-## Safety Guarantees
+## Documentation
 
-- **100% Zero-Flash RAM-only:** Never touches `/dev/nflash*`, `/cp/cpapp-b.bin`, `/usr/lib/appFw.so`, or `/setting/BACKUP.BIN`. Zero CP executable code patches.
-- **Strict Firmware v2.00 SHA-256 verification:** Every payload verifies the exact on-disk SHA-256 of `/libsencore.so`, `/libmpr.so`, `/libJiritsu.so`, `/usr/lib/appFw.so`, CP code pages, and every target byte before modifying RAM. If anything doesn't match stock ILCE-6700 FW v2.00, it aborts cleanly with `0` writes.
-- **Built-in 4K Frame-Rate Guard:** While **4K Open Gate (3:2)** is ON, unsupported `30p / 60p / 100p / 120p` options are automatically hidden inside Sony's `Rec Frame Rate` menu, and enabling Open Gate while already on an unsupported rate refuses safely with **`Use 24p`** / **`Use 25/50p`** instead of crashing.
-- **Safe macOS SD card unmount:** Before detaching Apple's USB mass-storage driver, the runner walks macOS's full I/O Registry (`ioreg`, including behind USB-C hubs/docks) and runs `diskutil unmountDisk` cleanly (aborting safely if Finder/Photos is using the card).
-- **Same-session cleanup & automatic rollback:** Every staging file in `/tmp/jiritsu/` is verified via full SHA-256 readback before triggering and deleted in the exact same USB session across Windows, macOS, and Android.
-- **Full source included & pinned:** All 17 freestanding AArch64 `.so` modules in `payloads/` compile cleanly (`-Wall -Wextra -Werror`, `DT_NEEDED = 0`, `0 R_AARCH64_GLOB_DAT`, `< 64 KiB`) from C source in `src/` via Zig 0.13+ (`python3 src/build.py`) and are SHA-256 pinned in `payloads/manifest.json`.
+- **[Safety & Zero-Flash Architecture (`docs/SAFETY.md`)](docs/SAFETY.md)** — Exact SHA-256 verification, BIONZ X wrong-camera blocklist, 4K frame-rate guard, and building all 17 `.so` modules from C source (`src/`).
+- **[Troubleshooting (`docs/TROUBLESHOOTING.md`)](docs/TROUBLESHOOTING.md)** — Plain-English fixes for Windows/macOS/Android setup, `3:2 Playback Fix`, `Use 24p`/`Use 25/50p`, `dmm_57f_already_divided`, and Cine EI revert.
+- **[Creative Looks Color Science Guide (`docs/CREATIVE_LOOKS.md`)](docs/CREATIVE_LOOKS.md)** — Full slot guide for **Stock**, **FX2 FL2/FL3**, and **v4.0 Lmat-calibrated Fujifilm 8-Sim**.
 
 ---
 
-## Troubleshooting
+## Credits & License
 
-- **Album ↔ Shooting feels slightly slower:** Sony's in-camera 3:2 Open Gate playback fix allocates a 671 MB 8K decode pool instead of the stock 190 MB 4K pool. Open **`Setup → Operation Customize → Wildcard`** and switch **`3:2 Playback Fix`** to **OFF** — Album speed returns immediately without turning off Open Gate or pulling the battery! *(Your recorded 3:2 clips are still 100% valid on your SD card and play normally on PC/Mac/phone.)*
-- **Open Gate shows `Use 24p` or `Use 25/50p`:** Your active 4K `Rec Frame Rate` is set to `30p`, `60p`, `100p`, or `120p`. Switch `Rec Frame Rate` to **`24p`** (NTSC) or **`25p` / `50p`** (PAL) first — the IMX684 sensor's 3:2 full-height readout is hardware-limited to `24p / 25p / 50p` (`4K 60p` Open Gate is intentionally not forced to preserve stability).
-- **Memory Recall (`MR 1 / 2 / 3`) presets:** Switch **4K Open Gate (3:2)** to **OFF** before turning the dial to a Memory Recall slot saved with `4K 60p / 30p / 120p`.
-- **Cine EI stuck selected after a reboot:** Sony stores the active `Log Shooting` mode in settings. Re-load Wildcard → enable **Cine EI / Quick** → set **`Log Shooting Setting → Off`** → then switch **Cine EI / Quick** back to **OFF** (or pull the battery).
-- **`dmm_57f_already_divided`:** The camera was switched to Movie mode before plugging in USB. Unplug USB → turn OFF → pull battery for **10 seconds** → keep dial on **Photo / Stills** → turn ON → plug USB MSC → re-run.
-- **`leftover files in /tmp/jiritsu/`:** Run **Clean `/tmp/jiritsu`** (`c` in Windows/Mac launcher, or tap **Clean `/tmp/jiritsu`** in Android app), then unplug/replug USB MSC and load again.
-- **`Could not unmount` (macOS):** Close Finder windows, Photos, or Image Capture showing the camera's SD card and re-run.
-- **Windows Zadig didn't show `PID 0336`:** Run `windows\Project_Wildcard_a6700.cmd` and **leave the CMD window open** during the 45-second wait — `054C:0336` only appears in Zadig while the camera is in Service Mode.
-- **Firmware v2.00 only:** Do not attempt to bypass the firmware check on other firmware versions.
-
----
-
-## Credits & Special Thanks
-
-Project Wildcard a6700 builds on incredible open Sony camera research by the community:
+Project Wildcard a6700 is built with gratitude on top of open Sony BIONZ XR camera research by the community:
 
 - **[ArcaneLantern](https://github.com/ArcaneLantern)** — A7 IV & A7S III Open Gate architecture, ISP 3000-byte record mapping, DMM raw write buffer sizing, `lcdfill_v2`, `ogfile2560`, and macOS `ioreg`/`libusb-package` USB takeover methodology.
 - **[FireHydrant / Himpq](https://github.com/himpq)** — Jiritsu USB service transport (`jiritsu.py`, MIT License) and BIONZ XR research.
 - **[ma1co / Sony-PMCA-RE](https://github.com/ma1co/Sony-PMCA-RE)** — Sony MSC → Service Mode authentication (`sony-pmca-re`, MIT License).
-- **Powerful6700 / A7C II & a6700 community researchers** — FX30 Cine EI, FX2 FL2/FL3 Creative Look tables, and feature flag research.
-- **[Erlla/sony-a7m4-custom-firmware](https://github.com/Erlla/sony-a7m4-custom-firmware)**, **[DavidBuchanan314/fwtool.py](https://github.com/DavidBuchanan314/fwtool.py)**, and **[leogenot/sony-a7iv-feature-research](https://github.com/leogenot/sony-a7iv-feature-research)** — foundational BIONZ XR USB service & firmware analysis.
-
----
-
-## License
+- **[Pete Batard / libwdi](https://github.com/pbatard/libwdi)** — Official `wdi-simple.exe` (LGPL-3.0, compiled reproducibly in GitHub Actions from tag `v1.5.1` for desktop release ZIPs).
+- **Powerful6700 / A7C II & a6700 community researchers**, **[Erlla/sony-a7m4-custom-firmware](https://github.com/Erlla/sony-a7m4-custom-firmware)**, **[DavidBuchanan314/fwtool.py](https://github.com/DavidBuchanan314/fwtool.py)**, and **[leogenot/sony-a7iv-feature-research](https://github.com/leogenot/sony-a7iv-feature-research)** — foundational BIONZ XR analysis, Cine EI, FX2 FL2/FL3, and feature flag research.
 
 Licensed under **GNU General Public License v3.0** (see [LICENSE](LICENSE)). Vendored third-party libraries retain their original MIT licenses in `runner/third_party/`.

@@ -37,13 +37,17 @@ if not exist ".venv\Scripts\python.exe" (
   )
 )
 
-echo [2/3] Installing USB ^& crypto packages (pyusb, pycryptodomex)...
+echo [2/3] Installing USB ^& crypto packages (pyusb, pycryptodomex, libusb-package)...
 ".venv\Scripts\python.exe" -m pip install --upgrade pip >nul 2>&1
 ".venv\Scripts\python.exe" -m pip install -r requirements.txt
 if errorlevel 1 (
-  echo [ERROR] Package install failed.
-  if "%NO_PAUSE%"=="0" pause
-  exit /b 1
+  echo [WARN] Full install failed ^(possible missing libusb-package wheel^); retrying core packages...
+  ".venv\Scripts\python.exe" -m pip install pyusb>=1.2.1 pycryptodomex>=3.19.0
+  if errorlevel 1 (
+    echo [ERROR] Package install failed.
+    if "%NO_PAUSE%"=="0" pause
+    exit /b 1
+  )
 )
 
 echo.
@@ -58,8 +62,8 @@ if errorlevel 1 (
 echo.
 echo ============================================================
 echo   WINDOWS SETUP COMPLETE!
-echo   First time only: install libusb-win32 with Zadig for your
-echo   a6700 (see README.md), then double-click:
+echo   First time only: double-click 00_Setup_WinUSB_Driver.cmd
+echo   (with camera ON in Mass Storage mode), then double-click:
 echo     Project_Wildcard_a6700.cmd
 echo ============================================================
 echo.

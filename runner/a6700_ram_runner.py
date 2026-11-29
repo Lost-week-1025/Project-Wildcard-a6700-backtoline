@@ -1,18 +1,21 @@
 #!/usr/bin/env python3
 """a6700_ram_runner.py -- Portable zero-flash RAM-only runner for Project Wildcard a6700 (FW v2.00).
 
-Supports macOS (Apple Silicon + Intel, zero Homebrew required) and Windows (libusb-win32).
+Supports macOS (Apple Silicon + Intel, zero Homebrew required), Windows (1-click Microsoft
+WinUSB via libusb-1.0 AND Zadig libusb-win32/libusbK), and Linux.
 
 Safety guarantees enforced on EVERY session:
   1. Verifies every payload's exact SHA-256 against payloads/manifest.json + ELF header checks
      (AArch64 ET_DYN, DT_INIT != 0, DT_NEEDED == 0, < 65,536 B, zero flash paths) before touching USB.
-  2. On macOS, walks the full I/O Registry (including USB hubs/docks) and safely unmounts the
+  2. Passively checks USB state and hard-blocks incompatible BIONZ X Sony bodies (a6400/a6600/a7III/a7C).
+  3. On macOS, walks the full I/O Registry (including USB hubs/docks) and safely unmounts the
      camera's SD card via `diskutil unmountDisk` BEFORE detaching Apple's mass-storage driver.
-  3. Refuses to proceed if leftover files exist in /tmp/jiritsu/ (unless --clean is explicitly run).
-  4. Stages to stage.so and verifies full SHA-256 readback BEFORE triggering libJit.so.
-  5. Saves timestamped camera reports to logs/ (gitignored) and deletes all temporary files
+  4. Refuses to proceed if leftover files exist in /tmp/jiritsu/ (unless --clean is explicitly run).
+  5. Stages to stage.so and verifies full SHA-256 readback BEFORE triggering libJit.so.
+  6. Saves timestamped camera reports to logs/ (gitignored) and deletes all temporary files
      in /tmp/jiritsu/ in the same session.
-  6. 100% volatile RAM-only: a 10-second battery pull always returns the camera to 100% factory stock.
+  7. 100% volatile RAM-only: a 10-second battery pull always returns the camera to stock firmware
+     (NOT a factory reset -- custom buttons, LUTs, and personal settings stay untouched).
 """
 from __future__ import annotations
 
@@ -29,6 +32,22 @@ import time
 from pathlib import Path
 
 RUNNER_DIR = Path(__file__).resolve().parent
+if str(RUNNER_DIR) not in sys.path:
+    sys.path.insert(0, str(RUNNER_DIR))
+
+from wildcard_doctor import (  # noqa: E402
+    A6700_PID_MSC,
+    A6700_PID_MSC_ALT,
+    A6700_PID_SERVICE,
+    SONY_VID,
+    check_no_blocked_bionz_x,
+    list_sony_usb_devices,
+    recommend_next_action,
+    resolve_libusb1_path,
+    run_doctor,
+)
+from windows_driver import restore_windows_drivers, setup_windows_drivers  # noqa: E402
+
 REPO_ROOT = RUNNER_DIR.parent
 PAYLOAD_DIR = REPO_ROOT / "payloads"
 MANIFEST_PATH = PAYLOAD_DIR / "manifest.json"
@@ -37,11 +56,12 @@ LOGS_DIR = REPO_ROOT / "logs"
 PMCA_DIR = RUNNER_DIR / "third_party" / "sony-pmca-re"
 JIRITSU_DIR = RUNNER_DIR / "third_party" / "firehydrant"
 
-SONY_VID = 0x054C
 STAGE_NAME = "stage.so"
 TRIGGER_NAME = "libJit.so"
 RESULT_NAME = "rampatch.result"
 MAX_BLOB = 65536
+
+_FRESH_BACKEND_REFS: list = []
 
 
 def load_manifest_hashes() -> dict[str, str]:
@@ -93,7 +113,7 @@ def verify_elf_payload(path: Path, expected_sha: str | None = None) -> dict:
     if dt_needed != 0:
         raise ValueError(f"{path.name}: has {dt_needed} DT_NEEDED deps (must be 0)")
 
-    for bad in (b"/dev/nflash", b"/cp/cpapp", b"/setting/BACKUP"):
+    for bad in (b"/dev/nflash", b"/cp/cpapp", b"/setting/BACKUP", b"pilot_ap_flash", b"flash_write"):
         if bad in data:
             raise ValueError(f"{path.name}: forbidden flash path {bad!r} found inside payload!")
 
@@ -103,9 +123,41 @@ def verify_elf_payload(path: Path, expected_sha: str | None = None) -> dict:
     return {"file": str(path), "size": len(data), "sha256": sha, "dt_init": hex(dt_init), "dt_needed": dt_needed}
 
 
+def verify_all_payloads() -> list[dict]:
+    """Verify every payload listed in payloads/manifest.json offline."""
+    pinned = load_manifest_hashes()
+    verified: list[dict] = []
+    for fname, exp_sha in pinned.items():
+        p = PAYLOAD_DIR / fname
+        if not p.is_file():
+            raise FileNotFoundError(f"Missing payload: {p}")
+        verified.append(verify_elf_payload(p, expected_sha=exp_sha))
+    return verified
+
+
 # ---------------------------------------------------------------------------
-# macOS USB support: bundled libusb-package + safe I/O Registry disk unmount
+# Cross-platform libusb backend resolution (macOS + Windows WinUSB / libusb0)
 # ---------------------------------------------------------------------------
+
+def _get_fresh_libusb1_backend():
+    """Return a fresh pyusb libusb1 backend so newly enumerated USB PIDs (0x0336) are visible."""
+    import usb.backend.libusb1 as libusb1
+
+    lib_path = resolve_libusb1_path()
+    backend = libusb1.get_backend(find_library=(lambda _name, p=lib_path: p) if lib_path else None)
+    if backend is None:
+        return None
+    try:
+        if getattr(libusb1, "_lib", None) is not None:
+            fresh = libusb1._LibUSB(libusb1._lib)
+            _FRESH_BACKEND_REFS.append(fresh)
+            if len(_FRESH_BACKEND_REFS) > 8:
+                del _FRESH_BACKEND_REFS[:-8]
+            return fresh
+    except Exception:
+        pass
+    return backend
+
 
 def _setup_macos_libusb() -> str:
     """Bind pyusb's libusb1 backend on macOS without relying on DYLD_LIBRARY_PATH.
@@ -138,6 +190,70 @@ def _setup_macos_libusb() -> str:
     backend = libusb1.get_backend()
     return "system-libusb" if backend is not None else "none"
 
+
+def _patch_windows_pmca_discovery(pmca_libusb) -> None:
+    """Enable seamless dual-backend Windows discovery (Microsoft WinUSB + Zadig libusb-win32/libusbK).
+
+    Never modifies vendored sony-pmca-re files on disk: patches only pmca_libusb._listDevices
+    in memory so fresh libusb-1.0 handles WinUSB/libusbK PIDs while libusb0 handles legacy
+    Zadig libusb-win32 PIDs (including mixed 0E76/0336 setups).
+    """
+    import usb.backend.libusb0 as libusb0
+    import usb.core
+    from pmca.usb.driver.generic import UsbDeviceHandle
+
+    def _windows_list_devices(vendor: int, class_type: int):
+        service_by_pid = {
+            d["pid"]: d.get("service", "")
+            for d in list_sony_usb_devices(platform="win32")
+            if d["vid"] == vendor
+        }
+        b1 = _get_fresh_libusb1_backend()
+        b0 = None
+        try:
+            b0 = libusb0.get_backend()
+        except Exception:
+            b0 = None
+
+        backends: list[tuple[str, object]] = []
+        if b1 is not None:
+            backends.append(("libusb1", b1))
+        if b0 is not None:
+            backends.append(("libusb0", b0))
+        if not backends:
+            return
+
+        yielded: set[tuple[int, int, object, object]] = set()
+        for bname, backend in backends:
+            try:
+                found = list(usb.core.find(find_all=True, idVendor=vendor, backend=backend) or [])
+            except Exception:
+                continue
+            for dev in found:
+                pid = int(dev.idProduct)
+                svc = service_by_pid.get(pid, "")
+                # Route each device to its native backend when both are installed
+                if bname == "libusb1" and svc == "libusb0" and b0 is not None:
+                    continue
+                if bname == "libusb0" and svc in ("winusb", "libusbk") and b1 is not None:
+                    continue
+                key = (int(dev.idVendor), pid, getattr(dev, "bus", None), getattr(dev, "address", None))
+                if key in yielded:
+                    continue
+                try:
+                    iface = next((i for cfg in dev for i in cfg), None)
+                    if iface and iface.bInterfaceClass == class_type:
+                        yielded.add(key)
+                        yield UsbDeviceHandle(dev, dev.idVendor, dev.idProduct)
+                except Exception:
+                    continue
+
+    pmca_libusb._listDevices = _windows_list_devices
+
+
+# ---------------------------------------------------------------------------
+# macOS USB support: safe I/O Registry disk unmount before libusb takeover
+# ---------------------------------------------------------------------------
 
 def _walk_ioreg(node: dict):
     yield node
@@ -219,6 +335,8 @@ def prepare_macos_usb(
             "        and set to USB Connection Mode -> Mass Storage (MSC)."
         )
 
+    check_no_blocked_bionz_x([r["pid"] for r in rows])
+
     if all(r["pid"] == svc_pid for r in rows):
         print(f"[macOS] Sony Service Mode (054C:{svc_pid:04X}) already active -- no disk unmount needed.")
         return []
@@ -278,11 +396,17 @@ def _import_transport():
             )
 
     import jiritsu  # type: ignore
+
+    if sys.platform == "win32":
+        from pmca.usb.driver.generic import libusb as pmca_libusb
+
+        _patch_windows_pmca_discovery(pmca_libusb)
+
     return jiritsu
 
 
 def _install_clean_senser_reader(ch) -> None:
-    """Clean 1024-byte-aligned reader for service packets > 32 KiB (safe on macOS libusb1 & Windows libusb-win32)."""
+    """Clean 1024-byte-aligned reader for service packets > 32 KiB (WinUSB, libusb-win32, macOS)."""
     dev = getattr(ch, "channel", None)
     drv = getattr(dev, "driver", None)
     if dev is None or drv is None:
@@ -358,12 +482,15 @@ def _dispose_driver(drv) -> None:
 
 
 def _make_channel(jiritsu, allowed):
-    """Create a macOS-safe, diagnostic-friendly Jiritsu Channel without modifying vendored libs."""
+    """Create a cross-platform, BIONZ-X-guarded Jiritsu Channel without modifying vendored libs."""
     if not hasattr(jiritsu, "_open_contexts"):
         return jiritsu.Channel(allowed=allowed)
 
     class _WildcardChannel(jiritsu.Channel):
         def __enter__(self):
+            present = list_sony_usb_devices()
+            check_no_blocked_bionz_x([d["pid"] for d in present])
+
             if sys.platform == "darwin":
                 prepare_macos_usb(svc_pid=jiritsu.SVC_PID)
 
@@ -402,17 +529,8 @@ def _make_channel(jiritsu, allowed):
 
                 if msc is None:
                     detail = f" (last USB error: {last_err})" if last_err else ""
-                    if sys.platform == "darwin":
-                        hint = (
-                            "Make sure you ran via ./mac/Project_Wildcard_a6700.command (sudo), "
-                            "closed Finder/Photos/Image Capture, and set USB Connection Mode -> Mass Storage (MSC)."
-                        )
-                    else:
-                        hint = (
-                            "Set the camera to Mass Storage (MSC) mode, replug USB, and make sure "
-                            "libusb-win32 is installed via Zadig."
-                        )
-                    raise RuntimeError(f"no Sony MSC camera and no service identity{detail}. {hint}")
+                    hint = recommend_next_action(present)
+                    raise RuntimeError(f"No accessible Sony a6700 MSC/Service device found{detail}. {hint}")
 
                 jiritsu.log("asking the camera to raise the service identity ...")
                 auth = jiritsu.SonySenserAuthDevice(msc)
@@ -437,14 +555,7 @@ def _make_channel(jiritsu, allowed):
                     pass
                 _dispose_driver(msc)
 
-                if sys.platform == "win32":
-                    print(
-                        f"\n[WINDOWS] Waiting up to {int(self.wait)}s for Sony Service Mode (054C:{jiritsu.SVC_PID:04X})...\n"
-                        "          First run on Windows? KEEP THIS WINDOW OPEN -> open Zadig ->\n"
-                        f"          Options -> List All Devices -> select Sony (054C:{jiritsu.SVC_PID:04X}) ->\n"
-                        "          install libusb-win32! This launcher will continue automatically.\n"
-                    )
-
+                win_hint_shown = False
                 deadline = time.time() + self.wait
                 while time.time() < deadline:
                     time.sleep(0.75)
@@ -458,12 +569,25 @@ def _make_channel(jiritsu, allowed):
                         except Exception as exc:
                             jiritsu.log(f"  0x{jiritsu.SVC_PID:04X} authentication failed {exc!r}, retrying")
                     else:
+                        if sys.platform == "win32" and not win_hint_shown:
+                            now_svc = [d for d in list_sony_usb_devices() if d["pid"] == jiritsu.SVC_PID]
+                            if now_svc and not any(d["libusb_ready"] for d in now_svc):
+                                win_hint_shown = True
+                                print(
+                                    f"\n[WINDOWS] Camera entered Service Mode (054C:{jiritsu.SVC_PID:04X}), "
+                                    "but Windows has no WinUSB/libusb driver bound to 0336 yet!\n"
+                                    "          Fix: double-click windows\\00_Setup_WinUSB_Driver.cmd once (as Admin),\n"
+                                    "          OR install WinUSB / libusb-win32 for 054C:0336 in Zadig right now.\n"
+                                )
                         continue
                     break
                 else:
                     extra = f" (round 1 note: {r1_note})" if r1_note else ""
                     if sys.platform == "win32":
-                        extra += " -- on Windows first run, install libusb-win32 for PID 0336 in Zadig and retry."
+                        extra += (
+                            " -- on Windows, run windows\\00_Setup_WinUSB_Driver.cmd once as Administrator "
+                            "(or bind WinUSB / libusb-win32 to 054C:0336 in Zadig)."
+                        )
                     raise RuntimeError(f"service identity 0x{jiritsu.SVC_PID:04X} did not appear within {self.wait} s{extra}")
                 jiritsu.log("round 2 authentication passed")
 
@@ -481,20 +605,63 @@ def _make_channel(jiritsu, allowed):
     return _WildcardChannel(allowed=allowed)
 
 
+def _trigger_round1_service_transition() -> None:
+    """Send Round-1 Senser auth to 054C:0E76 so the camera switches to Service Mode 054C:0336."""
+    jiritsu = _import_transport()
+    ctxs = jiritsu._open_contexts()
+    devs = jiritsu._list_sony(ctxs)
+    msc = None
+    for drv in devs:
+        if drv.getId()[1] in (A6700_PID_MSC, A6700_PID_MSC_ALT):
+            msc = drv
+            break
+    if msc is None:
+        raise RuntimeError(
+            "Could not open Sony Mass Storage (054C:0E76) via libusb after driver bind. "
+            "Try unplugging/replugging USB and re-running windows\\00_Setup_WinUSB_Driver.cmd."
+        )
+    auth = jiritsu.SonySenserAuthDevice(msc)
+    try:
+        auth.start()
+    except Exception:
+        pass
+    try:
+        auth.authenticate()
+    except Exception:
+        pass
+    try:
+        auth.stop()
+    except Exception:
+        pass
+    _dispose_driver(msc)
+
+
+def _close_service_session() -> None:
+    """Authenticate and cleanly close an open Service Mode (054C:0336) session."""
+    jiritsu = _import_transport()
+    with _make_channel(jiritsu, (STAGE_NAME, TRIGGER_NAME, RESULT_NAME)):
+        pass
+
+
 def cmd_dry_run() -> None:
     print("=== PROJECT WILDCARD a6700 -- OFFLINE PAYLOAD CHECK (ZERO USB CONTACT) ===")
     jiritsu = _import_transport()
     if sys.platform == "darwin":
         print(f"[OK] macOS libusb backend: {_setup_macos_libusb()}")
+    elif sys.platform == "win32":
+        lib1 = resolve_libusb1_path()
+        print(f"[OK] Windows USB backends: libusb-1.0={'ready' if lib1 else 'none'} (WinUSB + libusb-win32 supported)")
     print(f"[OK] USB transport ready (MSC={jiritsu.MSC_PID:#06x}, SVC={jiritsu.SVC_PID:#06x})")
-    pinned = load_manifest_hashes()
-    for fname, exp_sha in pinned.items():
-        p = PAYLOAD_DIR / fname
-        if not p.is_file():
-            raise SystemExit(f"[FAIL] Missing payload: {p}")
-        info = verify_elf_payload(p, expected_sha=exp_sha)
+    verified = verify_all_payloads()
+    for info in verified:
+        fname = Path(info["file"]).name
         print(f"[OK] {fname:26s} {info['size']:6,d} B  DT_INIT={info['dt_init']}  sha256={info['sha256'][:16]}...")
-    print(f"=== ALL {len(pinned)} PAYLOADS VERIFIED (0 USB CALLS MADE) ===")
+    print(f"=== ALL {len(verified)} PAYLOADS VERIFIED (0 USB CALLS MADE) ===")
+
+
+def cmd_doctor(as_json: bool = False) -> int:
+    report = run_doctor(REPO_ROOT, PMCA_DIR, verify_all_payloads, as_json=as_json)
+    return 0 if report["bionz_x_guard_ok"] else 1
 
 
 def _print_recovery_hints(text: str) -> None:
@@ -513,7 +680,7 @@ def _print_recovery_hints(text: str) -> None:
     elif "RESULT=RESTORE_STOCK_OK" in text:
         print(
             "[NEXT] Unplug USB, power the camera OFF normally once (saves clean stock Creative Look\n"
-            "       tables to cache), then pull the battery for 10s -> 100% factory stock!"
+            "       tables to cache), then pull the battery for 10s -> 100% stock firmware!"
         )
 
 
@@ -660,7 +827,7 @@ def cmd_wildcard(jiritsu_mod=None) -> list[tuple[str, str]]:
             "  1. Setup -> Operation Customize -> Wildcard",
             "     (4K Open Gate 3:2 | 3:2 Playback Fix | SD Speed Bypass | Shutter | Cine EI)",
             "  2. Exposure/Color -> Color/Tone -> Creative Looks",
-            "     (Stock | FX2 FL2/FL3 | Fujifilm 8-Sim with live full names)",
+            "     (Starts on Sony Stock; live switch to FX2 FL2/FL3 or Fujifilm 8-Sim)",
         ],
         jiritsu_mod=jiritsu_mod,
     )
@@ -709,30 +876,45 @@ def cmd_combo(use_fuji: bool = False, jiritsu_mod=None) -> list[tuple[str, str]]
 def main() -> None:
     ap = argparse.ArgumentParser(description="Project Wildcard a6700 -- Zero-flash RAM-only runner (FW v2.00)")
     g = ap.add_mutually_exclusive_group(required=True)
-    g.add_argument("--wildcard",      action="store_true", help="Install Project Wildcard native menus (Wildcard + Creative Looks 8-Sim Fuji / FX2 / Stock)")
-    g.add_argument("--og-menu",       action="store_true", help="Alias for --wildcard")
-    g.add_argument("--dry-run",       action="store_true", help="Verify all payloads & Python USB stack offline (no USB)")
-    g.add_argument("--clean",         action="store_true", help="Remove any leftover temp files in /tmp/jiritsu/")
-    g.add_argument("--restore-looks", action="store_true", help="Restore Creative Look CP tables & cache to 100%% factory stock")
-    g.add_argument("--probe",         action="store_true", help="Read-only AP-RAM safety check (Cine EI / Pro Pack)")
-    g.add_argument("--og-probe",      action="store_true", help="Read-only CP-RAM safety check (Open Gate / Creative Looks)")
-    g.add_argument("--open-gate",     action="store_true", help="Apply RAM-only Open Gate (4K 3:2) directly without menu")
-    g.add_argument("--og-off",        action="store_true", help="Revert Open Gate RAM sites back to stock 16:9")
-    g.add_argument("--sd-bypass",     action="store_true", help="Apply RAM-only SD Card Speed-Limit Bypass directly")
-    g.add_argument("--sd-bypass-off", action="store_true", help="Restore stock SD Card Speed-Limit check")
-    g.add_argument("--cine-ei",       action="store_true", help="Apply RAM-only Cine EI v2.2 directly")
-    g.add_argument("--fl23",          action="store_true", help="Apply RAM-only FX2 FL2 (IN) & FL3 (SH) directly")
-    g.add_argument("--fuji",          action="store_true", help="Apply RAM-only Fujifilm 8-Sim Pack directly")
-    g.add_argument("--combo",         action="store_true", help="Direct 1-Plug Combo: Open Gate + Cine EI + FX2 FL2/FL3")
-    g.add_argument("--combo-fuji",    action="store_true", help="Direct 1-Plug Combo: Open Gate + Cine EI + Fujifilm 8-Sim Pack")
-    g.add_argument("--pro-pack",      action="store_true", help="Apply RAM-only Pro Pack (Shutter Curtain + Flex Exp + FTP)")
-    g.add_argument("--shutter",       action="store_true", help="Apply RAM-only Power-Off Shutter Curtain")
-    g.add_argument("--exposure",      action="store_true", help="Apply RAM-only Flexible Exposure")
-    g.add_argument("--ftp",           action="store_true", help="Apply RAM-only Native FTP Transfer")
+    g.add_argument("--wildcard",       action="store_true", help="Install Project Wildcard native menus (Wildcard + Creative Looks 8-Sim Fuji / FX2 / Stock)")
+    g.add_argument("--og-menu",        action="store_true", help="Alias for --wildcard")
+    g.add_argument("--doctor",         action="store_true", help="Run zero-flash integrity checks + passive USB status diagnostics")
+    g.add_argument("--dry-run",        action="store_true", help="Verify all payloads & Python USB stack offline (no USB)")
+    g.add_argument("--setup-driver",   action="store_true", help="Windows: 1-click Microsoft WinUSB setup for 054C:0E76 & 054C:0336 (Admin once)")
+    g.add_argument("--restore-driver", action="store_true", help="Windows: 1-click restore normal USB Mass Storage (SD card in Explorer)")
+    g.add_argument("--clean",          action="store_true", help="Remove any leftover temp files in /tmp/jiritsu/")
+    g.add_argument("--restore-looks",  action="store_true", help="Restore Creative Look CP tables & cache to 100%% factory stock")
+    g.add_argument("--probe",          action="store_true", help="Read-only AP-RAM safety check (Cine EI / Pro Pack)")
+    g.add_argument("--og-probe",       action="store_true", help="Read-only CP-RAM safety check (Open Gate / Creative Looks)")
+    g.add_argument("--open-gate",      action="store_true", help="Apply RAM-only Open Gate (4K 3:2) directly without menu")
+    g.add_argument("--og-off",         action="store_true", help="Revert Open Gate RAM sites back to stock 16:9")
+    g.add_argument("--sd-bypass",      action="store_true", help="Apply RAM-only SD Card Speed-Limit Bypass directly")
+    g.add_argument("--sd-bypass-off",  action="store_true", help="Restore stock SD Card Speed-Limit check")
+    g.add_argument("--cine-ei",        action="store_true", help="Apply RAM-only Cine EI v2.2 directly")
+    g.add_argument("--fl23",           action="store_true", help="Apply RAM-only FX2 FL2 (IN) & FL3 (SH) directly")
+    g.add_argument("--fuji",           action="store_true", help="Apply RAM-only Fujifilm 8-Sim Pack directly")
+    g.add_argument("--combo",          action="store_true", help="Direct 1-Plug Combo: Open Gate + Cine EI + FX2 FL2/FL3")
+    g.add_argument("--combo-fuji",     action="store_true", help="Direct 1-Plug Combo: Open Gate + Cine EI + Fujifilm 8-Sim Pack")
+    g.add_argument("--pro-pack",       action="store_true", help="Apply RAM-only Pro Pack (Shutter Curtain + Flex Exp + FTP)")
+    g.add_argument("--shutter",        action="store_true", help="Apply RAM-only Power-Off Shutter Curtain")
+    g.add_argument("--exposure",       action="store_true", help="Apply RAM-only Flexible Exposure")
+    g.add_argument("--ftp",            action="store_true", help="Apply RAM-only Native FTP Transfer")
+    ap.add_argument("--json",          action="store_true", help="Emit JSON output (with --doctor)")
     args = ap.parse_args()
 
-    if args.dry_run:
+    if args.doctor:
+        raise SystemExit(cmd_doctor(as_json=args.json))
+    elif args.dry_run:
         cmd_dry_run()
+    elif args.setup_driver:
+        rc = setup_windows_drivers(
+            REPO_ROOT,
+            trigger_round1_fn=_trigger_round1_service_transition,
+            close_service_fn=_close_service_session,
+        )
+        raise SystemExit(rc)
+    elif args.restore_driver:
+        raise SystemExit(restore_windows_drivers())
     elif args.clean:
         cmd_clean()
     elif args.wildcard or args.og_menu:

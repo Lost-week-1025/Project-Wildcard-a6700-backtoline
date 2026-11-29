@@ -19,6 +19,7 @@ android/build/
 android/app/build/
 android/local.properties
 dist/
+windows/bin/
 
 # OS / editor noise
 .DS_Store

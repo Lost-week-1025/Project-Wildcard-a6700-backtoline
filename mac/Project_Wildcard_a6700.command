@@ -54,10 +54,10 @@ run_as_root() {
   ' _ "$LOGS_DIR" "$PY" -I -B "$RUNNER" "$@"
 }
 
-# Optional direct CLI passthrough (e.g., ./Project_Wildcard_a6700.command --dry-run or --clean)
+# Optional direct CLI passthrough (e.g., ./Project_Wildcard_a6700.command --doctor or --clean)
 if [ "$#" -gt 0 ]; then
   case " $* " in
-    *" --dry-run "*|*" -h "*|*" --help "*)
+    *" --dry-run "*|*" --doctor "*|*" -h "*|*" --help "*)
       "$PY" -I -B "$RUNNER" "$@"
       exit $?
       ;;
@@ -71,7 +71,7 @@ fi
 clear 2>/dev/null || true
 echo "============================================================"
 echo "  Project Wildcard a6700 (FW v2.00) -- macOS RAM-Only Loader"
-echo "  100% Zero-Flash. 10s battery pull = 100% factory stock."
+echo "  100% Zero-Flash. 10s battery pull = stock firmware (keeps settings)."
 echo "============================================================"
 echo ""
 echo "BEFORE PRESSING RETURN:"
@@ -81,12 +81,13 @@ echo "  3. Connect USB cable in Mass Storage (MSC) mode."
 echo "     (Close Photos / Image Capture if they open automatically.)"
 echo ""
 echo "  [Return]  Load Project Wildcard a6700 (Wildcard + Creative Looks menus)"
+echo "  [s]       System & USB status check (Doctor -- no sudo needed)"
 echo "  [c]       Clean leftover camera temp files (/tmp/jiritsu)"
 echo "  [r]       Restore Creative Looks to 100% factory stock"
 echo "  [d]       Offline safety & SHA-256 payload check (zero USB)"
 echo "  [q]       Quit"
 echo ""
-read -r -p "Press Return to load Project Wildcard (or type c / r / d / q): " CHOICE
+read -r -p "Press Return to load Project Wildcard (or type s / c / r / d / q): " CHOICE
 
 case "$CHOICE" in
   ""|y|Y|go|GO)
@@ -101,21 +102,29 @@ case "$CHOICE" in
       echo ""
       echo "  Your native in-camera menus are live in RAM:"
       echo "    1. Setup -> Operation Customize -> Wildcard"
-      echo "       (4K Open Gate 3:2 | SD Speed Bypass | Power-Off Shutter | Cine EI)"
+      echo "       (4K Open Gate 3:2 | 3:2 Playback Fix | SD Speed Bypass"
+      echo "        | Power-Off Shutter | Cine EI / Quick)"
       echo "    2. Exposure/Color -> Color/Tone -> Creative Looks"
-      echo "       (Stock | FX2 FL2/FL3 | Fujifilm 8-Sim: Provia, Astia,"
-      echo "        Velvia, Classic Neg., Classic Chrome, Pro Neg. Hi, Eterna, Acros)"
+      echo "       (Starts on Sony Stock; live switch to FX2 FL2/FL3 or"
+      echo "        Fujifilm 8-Sim: Provia, Astia, Velvia, Classic Neg.,"
+      echo "        Classic Chrome, Pro Neg. Hi, Eterna, Acros)"
       echo "============================================================"
     else
       echo "============================================================"
       echo "  Loader exited with error code $rc."
       echo "  Quick fixes:"
+      echo "    - Not sure what macOS sees? Reopen and type [s] (Doctor)."
       echo "    - 'dmm_57f_already_divided': pull battery 10s, keep dial on PHOTO, retry."
       echo "    - 'leftover files in /tmp/jiritsu': reopen and type [c] to clean."
       echo "    - 'Could not unmount': close Finder/Photos/Image Capture and retry."
       echo "============================================================"
     fi
     pause_and_exit "$rc"
+    ;;
+  s|S)
+    echo ""
+    "$PY" -I -B "$RUNNER" --doctor
+    pause_and_exit $?
     ;;
   c|C)
     run_as_root --clean

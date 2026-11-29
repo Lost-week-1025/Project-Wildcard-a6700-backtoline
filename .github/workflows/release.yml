@@ -1,0 +1,149 @@
+name: Release Project Wildcard a6700
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    name: Zero-Flash Safety & Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r windows/requirements.txt
+      - run: python -I -B runner/a6700_ram_runner.py --dry-run
+      - run: python -m unittest discover -s tests -v
+
+  build-apk:
+    name: Build Android USB-OTG APK
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Run Android unit tests & assemble APK
+        working-directory: android
+        run: gradle testDebugUnitTest assembleDebug --no-daemon --stacktrace
+      - name: Stage APK
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist/Project_Wildcard_a6700.apk
+          sha256sum dist/Project_Wildcard_a6700.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-apk
+          path: dist/Project_Wildcard_a6700.apk
+          retention-days: 30
+
+  build-libwdi:
+    name: Build libwdi v1.5.1 wdi-simple.exe (Windows)
+    needs: verify
+    runs-on: windows-latest
+    env:
+      WDK_URL: https://go.microsoft.com/fwlink/p/?LinkID=253170
+      LIBUSB0_URL: https://github.com/mcuee/libusb-win32/releases/download/release_1.4.0.0/libusb-win32-bin-1.4.0.0.zip
+      LIBUSBK_URL: https://github.com/mcuee/libusbk/releases/download/V3.1.0.0/libusbK-3.1.0.0-bin.7z
+      BUILD_MACROS: '"WDK_DIR=\"../wdk/Windows Kits/8.0\";LIBUSB0_DIR=\"../libusb0\";LIBUSBK_DIR=\"../libusbk/bin\""'
+    steps:
+      - name: Checkout official pbatard/libwdi v1.5.1
+        uses: actions/checkout@v4
+        with:
+          repository: pbatard/libwdi
+          ref: v1.5.1
+          path: libwdi
+
+      - name: Download official WDK & libusb redistributables
+        working-directory: libwdi
+        shell: cmd
+        run: |
+          curl -fSL ${{ env.WDK_URL }} -o wdk-redist.msi
+          curl -fSL ${{ env.LIBUSB0_URL }} -o libusb0-redist.zip
+          curl -fSL ${{ env.LIBUSBK_URL }} -o libusbk-redist.7z
+          msiexec /a wdk-redist.msi /qn TARGETDIR=%CD%\wdk
+          7z x libusb0-redist.zip >nul
+          7z x libusbk-redist.7z >nul
+          del *.zip *.7z
+          move libusb-win32* libusb0
+          move libusbK* libusbk
+
+      - uses: microsoft/setup-msbuild@v2
+
+      - name: Build wdi-simple.exe (x64 Release)
+        working-directory: libwdi
+        shell: cmd
+        run: msbuild libwdi.sln /m /p:Configuration=Release,Platform=x64,BuildMacros=${{ env.BUILD_MACROS }}
+
+      - name: Verify & stage wdi-simple.exe
+        shell: bash
+        run: |
+          mkdir -p out_wdi
+          cp libwdi/x64/Release/examples/wdi-simple.exe out_wdi/wdi-simple.exe
+          cp libwdi/COPYING out_wdi/LICENSE-LGPL3.txt
+          sha256sum out_wdi/wdi-simple.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-wdi
+          path: out_wdi/
+          retention-days: 30
+
+  package-and-publish:
+    name: Package Desktop ZIP & Publish Release
+    needs: [build-apk, build-libwdi]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-apk
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-wdi
+          path: staged_wdi
+
+      - name: Build Project_Wildcard_a6700_Desktop.zip (Windows + macOS)
+        run: |
+          python3 tools/package_release.py \
+            --out dist/Project_Wildcard_a6700_Desktop.zip \
+            --wdi-simple staged_wdi/wdi-simple.exe \
+            --wdi-license staged_wdi/LICENSE-LGPL3.txt
+
+      - name: Generate SHA256SUMS.txt
+        working-directory: dist
+        run: |
+          sha256sum Project_Wildcard_a6700.apk Project_Wildcard_a6700_Desktop.zip > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Project_Wildcard_a6700_Release_Bundle
+          path: dist/
+          retention-days: 90
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/Project_Wildcard_a6700.apk
+            dist/Project_Wildcard_a6700_Desktop.zip
+            dist/SHA256SUMS.txt
