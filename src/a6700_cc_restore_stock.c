@@ -1,11 +1,11 @@
 /* a6700_cc_restore_stock.c -- Zero-flash, zero-code-patch, CP-data-only
  * 100% Factory-Stock Creative Look Restore for Sony ILCE-6700 (a6700) FW v2.00.
  *
- * Safe reverse-order restore (handles FX2 FL2/FL3, Legacy 4-Sim, and 8-Sim Fujifilm):
- *   1. Restores Gamma mode-table entries mode[0,1,3,5] @ 0x00DE08CC to exact stock FIRST.
- *   2. Restores Gamma descriptors desc[37..44] (FL, VV2, IN, SH Still+Movie) to exact stock.
+ * Safe reverse-order restore (handles FX2 FL2/FL3, Legacy 4-Sim, and 8-Sim Fujifilm v4.1):
+ *   1. Restores direct Gamma descriptors desc[37..44,1,11,4,14] to exact stock FIRST.
+ *   2. Restores Gamma mode-table entries mode[0,1,13] @ 0x00DE08CC to exact stock.
  *   3. Restores sparse 14-byte Chroma (0x02A40001) & Matrix (0x02A4000D) Creative Look pmaps to stock.
- *   4. Zeroes all 8 unused aux descriptors desc[2,9,12,19,20,21,23,30], Chroma slots 22..29 (512 B),
+ *   4. Zeroes all 6 clean aux descriptors desc[2,12,9,19,3,13], Chroma slots 22..29 (512 B),
  *      Matrix slots 22..29 (8x768 B), and Gamma caves 0x0010B000..0x0010F380 (17,280 B).
  *   5. Verifies 100% readback across all regions.
  *
@@ -433,13 +433,13 @@ __attribute__((visibility("default"))) void _init(void) {
         if (m2) { out_s("BEFORE_U0D_PMAP41="); out_hex_bytes(m2, 8U); out_s("\n"); }
     }
 
-    /* Safe reverse-order restore: mode-table FIRST -> direct descs -> pmaps -> zero aux descs & caves LAST */
+    /* Safe reverse-order restore: direct descs FIRST -> mode-table -> pmaps -> zero aux descs & caves LAST */
     u32 errs = 0;
-    for (u32 i = 0; i < FUJI_MODE_COUNT; i++) {
-        if (!cp_dma_write_contig(FUJI_MODES[i].cp_va, FUJI_MODES[i].stock, 8U)) errs++;
-    }
     for (u32 i = 0; i < FUJI_DESC_COUNT; i++) {
         if (!cp_dma_write_contig(FUJI_DESCS[i].cp_va, FUJI_DESCS[i].stock, 28U)) errs++;
+    }
+    for (u32 i = 0; i < FUJI_MODE_COUNT; i++) {
+        if (!cp_dma_write_contig(FUJI_MODES[i].cp_va, FUJI_MODES[i].stock, 8U)) errs++;
     }
     if (!cp_dma_write_pmap14(FUJI_U01_PMAP_BASE_VA, FUJI_PMAP14_STOCK)) errs++;
     if (!cp_dma_write_pmap14(FUJI_U0D_PMAP_BASE_VA, FUJI_PMAP14_STOCK)) errs++;

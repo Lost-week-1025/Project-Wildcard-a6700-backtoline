@@ -18,10 +18,11 @@
  *          while volatile cpapp-b.bin gamma curves/descriptors reset to stock) AND seamlessly
  *          auto-upgrades any prior 4-Sim WBI pmap to the full 8-Sim Fujifilm pack.
  *   3. Safe switch ordering on EVERY transition (Stock <-> FX2 <-> Fujifilm 8-Sim):
- *        - First restores mode[0,1,3,5], desc[37..44], & sparse 14-byte pmaps to Stock, then zeroes
- *          aux descriptors desc[2,9,12,19,20,21,23,30] so CP NEVER sees a NULL or half-written table.
- *        - Writes target payload caves, aux descriptors, and slots 22..28 (scrubbing slot 29).
- *        - Flips target descriptors, mode-table redirects, & sparse pmaps LAST, then readback-verifies.
+ *        - First restores desc[37..44,1,11,4,14], mode[0,1,13], & sparse 14-byte pmaps to Stock,
+ *          then zeroes clean aux descriptors desc[2,12,9,19,3,13] so CP NEVER sees a NULL or half-written table.
+ *        - Writes target payload caves, clean aux descriptors (incl. stock SE on 3/13), and slots 22..28 (scrubbing 29).
+ *        - Flips mode-table redirects (moving SE to stock 3/13 first), direct descriptors (incl. native PT 1/11 & BW 4/14),
+ *          & sparse pmaps LAST, then readback-verifies. ZERO Picture Profile slots (20..36) used!
  *   4. Cold boot (10-second battery pull) wipes all RAM -> 100% untouched factory stock.
  */
 #include "a6700_fl23_spec.h"
@@ -455,18 +456,18 @@ static int verify_cp_code_guards(void) {
 static int apply_look_pack_impl(int mode);
 
 static int set_stock_pointers_and_pmaps(void) {
-    /* 1. Restore mode[0,1,3,5] @ 0x00DE08CC to Stock FIRST so CP stops referencing aux descs */
-    for (u32 i = 0; i < FUJI_MODE_COUNT; i++) {
-        if (!cp_dma_write_contig(FUJI_MODES[i].cp_va, FUJI_MODES[i].stock, 8U)) return 0;
-    }
-    /* 2. Restore direct descriptors desc[37..44] to Stock */
+    /* 1. Restore direct descriptors desc[37..44,1,11,4,14] to Stock FIRST (SE still safe on stock 3/13) */
     for (u32 i = 0; i < FUJI_DESC_COUNT; i++) {
         if (!cp_dma_write_contig(FUJI_DESCS[i].cp_va, FUJI_DESCS[i].stock, 28U)) return 0;
+    }
+    /* 2. Restore mode[0,1,13] @ 0x00DE08CC to Stock so CP stops referencing aux descs */
+    for (u32 i = 0; i < FUJI_MODE_COUNT; i++) {
+        if (!cp_dma_write_contig(FUJI_MODES[i].cp_va, FUJI_MODES[i].stock, 8U)) return 0;
     }
     /* 3. Restore sparse 14-byte Chroma & Matrix pmaps to Stock */
     if (!cp_dma_write_pmap14(FUJI_U01_PMAP_BASE_VA, FUJI_PMAP14_STOCK)) return 0;
     if (!cp_dma_write_pmap14(FUJI_U0D_PMAP_BASE_VA, FUJI_PMAP14_STOCK)) return 0;
-    /* 4. Zero all 8 unused aux descriptors now that NO mode references them */
+    /* 4. Zero all 6 clean aux descriptors desc[2,12,9,19,3,13] now that NO mode references them */
     for (u32 i = 0; i < FUJI_AUX_DESC_COUNT; i++) {
         if (!cp_dma_write_contig(FUJI_AUX_DESCS[i].cp_va, g_zeros, 28U)) return 0;
     }
@@ -500,8 +501,10 @@ static int get_look_pack_impl(void) {
         } else if (pm_mode == 2) {
             u8 *d39 = cp_dma_read_span(FUJI_DESCS[2].cp_va, 28U, 0, 0);
             int d_ok = (d39 != 0) && mem_eq(d39, FUJI_DESCS[2].target, 28U);
-            u8 *m0  = d_ok ? cp_dma_read_span(FUJI_MODES[0].cp_va, 8U, 0, 0) : 0;
-            if (d_ok && m0 && mem_eq(m0, FUJI_MODES[0].target, 8U)) res = 2;
+            u8 *d4  = d_ok ? cp_dma_read_span(FUJI_DESCS[10].cp_va, 28U, 0, 0) : 0;
+            int a_ok = (d4 != 0) && mem_eq(d4, FUJI_DESCS[10].target, 28U);
+            u8 *m0  = a_ok ? cp_dma_read_span(FUJI_MODES[0].cp_va, 8U, 0, 0) : 0;
+            if (a_ok && m0 && mem_eq(m0, FUJI_MODES[0].target, 8U)) res = 2;
             else need_heal = 2;
         } else if (pm_mode == 3) {
             need_heal = 2;
@@ -622,15 +625,16 @@ static int apply_look_pack_impl(int mode) {
         for (u32 sl = FUJI_U0D_SLOT_COUNT; sl < FUJI_U0D_SCRUB_SLOTS; sl++) {
             if (!cp_dma_write_chunked(FUJI_U0D_SLOTS_VA + sl * FUJI_U0D_SLOT_STRIDE, 0, FUJI_U0D_SLOT_STRIDE)) goto out;
         }
-        /* Flip direct descriptors, mode-table redirects, & sparse pmaps LAST */
-        for (u32 i = 0; i < FUJI_DESC_COUNT; i++) {
-            if (!cp_dma_write_contig(FUJI_DESCS[i].cp_va, FUJI_DESCS[i].target, 28U)) {
+        /* Flip mode-table redirects FIRST (parks SE safely on pre-populated Stock desc[3/13]),
+         * then direct descriptors (incl. native PT 1/11 & BW 4/14), then sparse pmaps LAST */
+        for (u32 i = 0; i < FUJI_MODE_COUNT; i++) {
+            if (!cp_dma_write_contig(FUJI_MODES[i].cp_va, FUJI_MODES[i].target, 8U)) {
                 (void)set_stock_pointers_and_pmaps();
                 goto out;
             }
         }
-        for (u32 i = 0; i < FUJI_MODE_COUNT; i++) {
-            if (!cp_dma_write_contig(FUJI_MODES[i].cp_va, FUJI_MODES[i].target, 8U)) {
+        for (u32 i = 0; i < FUJI_DESC_COUNT; i++) {
+            if (!cp_dma_write_contig(FUJI_DESCS[i].cp_va, FUJI_DESCS[i].target, 28U)) {
                 (void)set_stock_pointers_and_pmaps();
                 goto out;
             }

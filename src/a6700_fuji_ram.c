@@ -2,15 +2,15 @@
  * True Hardware 8-Sim Fujifilm Film Simulation Pack for Sony ILCE-6700 (a6700) FW v2.00.
  *
  * ARCHITECTURE (Zero AP code patched, ZERO CP executable instructions patched -> 0 I-cache hazard!):
- *   ST  (params  0/21, mode[0] {0,10}->{ 2,12}, slot 22) -> Provia          (Still + Movie)
- *   PT  (params  6/27, mode[3] {1,11}->{23,30}, slot 23) -> Astia           (Still + Movie)
- *   VV  (params  1/22, mode[1] {8,18}->{ 9,19}, slot 24) -> Velvia          (Still + Movie)
- *   VV2 (params 42/46, desc    38/42,           slot 25) -> Classic Neg.    (Still + Movie)
- *   FL  (params 41/45, desc    37/41,           slot 26) -> Classic Chrome  (Still + Movie)
- *   IN  (params 43/47, desc    39/43,           slot 27) -> Pro Neg. Hi     (Still + Movie)
- *   SH  (params 44/48, desc    40/44,           slot 28) -> Eterna          (Still + Movie)
- *   BW  (monochrome,   mode[5] {4,14}->{20,21}, Gamma)   -> Acros           (Still + Movie)
- *   NT (Neutral) & SE (Sepia) remain 100% untouched Sony factory stock!
+ *   ST  (params  0/21, mode[0]  {0,10}->{ 2,12}, slot 22) -> Provia          (Still + Movie)
+ *   PT  (params  6/27, desc     1/11  native,    slot 23) -> Astia           (Still + Movie)
+ *   VV  (params  1/22, mode[1]  {8,18}->{ 9,19}, slot 24) -> Velvia          (Still + Movie)
+ *   VV2 (params 42/46, desc    38/42  native,    slot 25) -> Classic Neg.    (Still + Movie)
+ *   FL  (params 41/45, desc    37/41  native,    slot 26) -> Classic Chrome  (Still + Movie)
+ *   IN  (params 43/47, desc    39/43  native,    slot 27) -> Pro Neg. Hi     (Still + Movie)
+ *   SH  (params 44/48, desc    40/44  native,    slot 28) -> Eterna          (Still + Movie)
+ *   BW  (monochrome,   desc     4/14  native,    Gamma)   -> Acros           (Still + Movie)
+ *   NT (Neutral) & SE (Sepia, mode[13] {4,14}->{3,13} stock) remain 100% untouched Sony factory stock!
  *
  * SAFETY GUARANTEES:
  *   - 100% ZERO flash writes (/dev/nflash, /cp/cpapp, /setting/BACKUP untouched).
@@ -379,11 +379,11 @@ static int cp_dma_write_chunked(u32 cp_va, const u8 *src_or_null_zero, u32 total
 /* Safe park-to-Stock & clean rollback helper */
 static int park_stock_and_rollback(int zero_caves) {
     u32 fail = 0;
-    for (u32 i = 0; i < FUJI_MODE_COUNT; i++) {
-        if (!cp_dma_write_contig(FUJI_MODES[i].cp_va, FUJI_MODES[i].stock, 8U)) fail++;
-    }
     for (u32 i = 0; i < FUJI_DESC_COUNT; i++) {
         if (!cp_dma_write_contig(FUJI_DESCS[i].cp_va, FUJI_DESCS[i].stock, 28U)) fail++;
+    }
+    for (u32 i = 0; i < FUJI_MODE_COUNT; i++) {
+        if (!cp_dma_write_contig(FUJI_MODES[i].cp_va, FUJI_MODES[i].stock, 8U)) fail++;
     }
     if (!cp_dma_write_pmap14(FUJI_U01_PMAP_BASE_VA, FUJI_PMAP14_STOCK)) fail++;
     if (!cp_dma_write_pmap14(FUJI_U0D_PMAP_BASE_VA, FUJI_PMAP14_STOCK)) fail++;
@@ -633,12 +633,12 @@ __attribute__((visibility("default"))) void _init(void) {
         if (!cp_dma_write_chunked(FUJI_U0D_SLOTS_VA + s * FUJI_U0D_SLOT_STRIDE, 0, FUJI_U0D_SLOT_STRIDE)) apply_err = 1;
     }
 
-    /* Flip direct descriptors, mode-table redirects, & sparse pmaps LAST */
-    for (u32 i = 0; i < FUJI_DESC_COUNT && !apply_err; i++) {
-        if (!cp_dma_write_contig(FUJI_DESCS[i].cp_va, FUJI_DESCS[i].target, 28U)) apply_err = 1;
-    }
+    /* Flip mode-table redirects FIRST (parks SE safely on Stock 3/13), then direct descriptors, then pmaps LAST */
     for (u32 i = 0; i < FUJI_MODE_COUNT && !apply_err; i++) {
         if (!cp_dma_write_contig(FUJI_MODES[i].cp_va, FUJI_MODES[i].target, 8U)) apply_err = 1;
+    }
+    for (u32 i = 0; i < FUJI_DESC_COUNT && !apply_err; i++) {
+        if (!cp_dma_write_contig(FUJI_DESCS[i].cp_va, FUJI_DESCS[i].target, 28U)) apply_err = 1;
     }
     if (!apply_err && (!cp_dma_write_pmap14(FUJI_U01_PMAP_BASE_VA, FUJI_PMAP14_NEW) ||
                        !cp_dma_write_pmap14(FUJI_U0D_PMAP_BASE_VA, FUJI_PMAP14_NEW))) {

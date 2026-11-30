@@ -134,6 +134,20 @@ class ZeroFlashAndPayloadTests(unittest.TestCase):
         ]
         self.assertEqual(exes, [], f"Unexpected executables tracked in repo: {exes}")
 
+    def test_fuji_v41_zero_picture_profile_slots(self):
+        import re
+
+        hdr = (REPO_ROOT / "src" / "a6700_fuji_spec.h").read_text(encoding="utf-8")
+        self.assertIn("a6700_fuji_ram_v4_1_clean_slots_8looks", hdr)
+        self.assertRegex(hdr, r"#define\s+FUJI_DESC_COUNT\s+12U")
+        self.assertRegex(hdr, r"#define\s+FUJI_AUX_DESC_COUNT\s+6U")
+        self.assertRegex(hdr, r"#define\s+FUJI_MODE_COUNT\s+3U")
+        # Ensure zero descriptor addresses in Picture Profile range desc[20..36]
+        base = 0x2088C294
+        pp_addrs = {f"0x{base + i * 0x48:08x}" for i in range(20, 37)}
+        found = set(re.findall(r"0x2088[0-9a-f]{4}", hdr.lower()))
+        self.assertEqual(found & pp_addrs, set(), f"Forbidden PP slot address found: {found & pp_addrs}")
+
 
 class DoctorAndSafetyTests(unittest.TestCase):
     def test_bionz_x_blocklist(self):

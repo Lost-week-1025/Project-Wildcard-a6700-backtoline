@@ -14,13 +14,15 @@
 
 <br>
 
-![Sony a6700 3840x2560 Open Gate in Gyroflow](assets/gyroflow_proof.jpg)
+![Sony a6700 3:2 Open Gate & Hardware BIONZ XR Creative Looks Demo](assets/wildcard_opengate_and_looks.gif)
+
+*Real straight-out-of-camera a6700 footage: 16:9 → **3:2 Open Gate (`3840 × 2560`, 10-bit 4:2:2)** followed by live **BIONZ XR Hardware Creative Looks** (Sony Stock, FX2 FL2/FL3, and Fujifilm 8-Sim v4.1 — zero LUTs, zero post-processing).*
 
 </div>
 
 ---
 
-One 10-second USB plug-in from **Android (USB-OTG)**, **macOS**, or **Windows** installs two native Sony menus directly into camera RAM — giving you instant on-camera toggles for **4K 3:2 Open Gate (`3840 × 2560`, 24p NTSC / 25p & 50p PAL)**, **independent 3:2 Playback Fix**, **SD Card Speed Bypass**, **Power-Off Shutter Curtain**, **FX30 Cine EI / Cine EI Quick**, and a live **Creative Looks Pack Switcher** (**Sony Stock**, **FX2 FL2/FL3**, and **8 Hardware Fujifilm Film Simulations** with full live native Sony menu names).
+One 10-second USB plug-in from **Android (USB-OTG)**, **macOS**, or **Windows (Zero Zadig)** installs two native Sony menus directly into camera RAM — giving you instant on-camera toggles for **4K 3:2 Open Gate (`3840 × 2560`, 24p NTSC / 25p & 50p PAL)**, **independent 3:2 Playback Fix**, **SD Card Speed Bypass**, **Power-Off Shutter Curtain**, **FX30 Cine EI / Cine EI Quick**, and a live **Creative Looks Pack Switcher** (**Sony Stock**, **FX2 FL2/FL3**, and **8 Hardware Fujifilm Film Simulations `v4.1`** with full live native Sony menu names).
 
 Nothing is **ever** written to camera flash. Pulling the battery for 10 seconds clears Project Wildcard from RAM and returns your camera firmware to stock (**NOT a factory reset** — your custom buttons, My Menu, Memory Recall presets, user LUTs, and personal settings stay completely untouched).
 
@@ -34,7 +36,34 @@ Grab the ready-to-run release from the **[Latest Release](https://github.com/Meh
 |---|---|---|---|
 | **Android Phone** *(USB-OTG, Android 8.0+)* | **`Project_Wildcard_a6700.apk`** | ~30 sec once | **None** (Zero PC, Zero Root — field ready!) |
 | **macOS** *(Apple Silicon M1–M4 & Intel)* | **`Project_Wildcard_a6700_Desktop.zip`** | ~30 sec once | **None** (zero Homebrew, bundles `libusb`) |
-| **Windows 10 / 11** | **`Project_Wildcard_a6700_Desktop.zip`** | ~30 sec once | **1-Click Built-In** (`00_Setup_WinUSB_Driver.cmd` — **no Zadig!**) |
+| **Windows 10 / 11** | **`Project_Wildcard_a6700_Desktop.zip`** | ~30 sec once | **1-Click Built-In** (`00_Setup_WinUSB_Driver.cmd` — **zero Zadig!**) |
+
+---
+
+## Visual Showcase: Hardware BIONZ XR Creative Looks (`v4.1`)
+
+All 12 frames below are **straight-out-of-camera 10-bit 4:2:2 HEIF stills** shot on a locked tripod at identical manual exposure (**ISO 800, 1/50s, f/5.0, Daylight WB**) — rendered in real time by the a6700's BIONZ XR ISP with **zero post-processing**:
+
+![Project Wildcard a6700 Hardware BIONZ XR Creative Looks Comparison](assets/wildcard_creative_looks_showcase.png)
+
+<details>
+<summary><b>🔬 Scientific Proof & Engineering Deep-Dive: v4.1 Acros &amp; Movie Astia Full 10-Bit Highlight Fix + Gyroflow Open Gate</b></summary>
+
+<br>
+
+In `v1.0.0` (Fuji Pack `v4.0`), **Acros (`BW`)** and **Movie Astia (`PT`)** were parked on coprocessor descriptor slots `20`, `21`, and `30` — inside Sony's Picture Profile (`20..36`) range. Disassembly of FW v2.00 `cpapp-b.bin` revealed hardcoded Sony `EC_Ref` hooks on those slots clamping peak luma at `65,536 / 122,880` (`546 / 1023` in Stills Full Range, `576 / 1023` in Video TV Range).
+
+**`v1.0.1` (Fuji Pack `v4.1`)** moves Astia onto its native unshared slots (`desc[1/11]`), Acros onto native slots (`desc[4/14]`), and preserves 100% factory-stock Sepia (`SE`) on clean unhooked slots (`desc[3/13]`) — using **zero Picture Profile slots (`20..36`)** and restoring full **10-bit `1023 / 1023`** highlight latitude across both Stills and 4K/Open Gate Video:
+
+![v4.1 Acros Highlight Fix Before vs After Proof](assets/wildcard_v41_acros_fix_proof.png)
+
+<br>
+
+**4K 3:2 Open Gate (`3840 × 2560`, 10-bit 4:2:2) with native 3:2 MP4 headers & synced Gyroflow stabilization (`18.76 ms` readout):**
+
+![Sony a6700 3840x2560 Open Gate in Gyroflow](assets/gyroflow_proof.jpg)
+
+</details>
 
 ---
 
@@ -54,13 +83,13 @@ Toggle any feature **ON** or **OFF** anytime right on the camera:
 | **Cine EI / Quick** | Unlocks Sony FX30-style **Cine EI** & **Cine EI Quick** with dual Base ISO (`800 / 2500`) + LUT monitoring. | After ON here, open **`Shooting → Image Quality/Rec → Log Shooting Setting`** |
 
 ### 2. `Exposure/Color → Color/Tone → Creative Looks`
-Always boots cleanly on **Sony Stock** on fresh load — switch hardware ISP color packs live anytime (**zero reboot**, real-time in **Stills, 4K Video, and EVF**). Sony's native `Creative Look` list, `Fn` screen, headers, and help text automatically rename to match the active pack:
+Always boots cleanly on **Sony Stock** on fresh load — switch hardware ISP color packs live anytime (**zero reboot**, real-time in **Stills, 4K Video, 3:2 Open Gate, and EVF**). Sony's native `Creative Look` list, `Fn` screen, headers, and help text automatically rename to match the active pack:
 
 | Pack | Active Creative Look Slots & Live Camera UI Names | Untouched 100% Sony Stock |
 |---|---|---|
 | **Stock** *(Default)* | All 10 original Sony Creative Looks & native names | All 10 (`ST PT NT VV VV2 FL IN SH BW SE`) |
 | **FX2 (FL2 / FL3)** | `IN` → **`FL2 (Film 2)`**, `SH` → **`FL3 (Film 3)`** | `ST PT NT VV VV2 FL BW SE` |
-| **Fujifilm 8-Sim** *(v4.0 Lmat)* | `ST` → **`Provia`**, `PT` → **`Astia`**, `VV` → **`Velvia`**, `VV2` → **`Classic Neg.`**, `FL` → **`Classic Chrome`**, `IN` → **`Pro Neg. Hi`**, `SH` → **`Eterna`**, `BW` → **`Acros`** | `NT` (Neutral), `SE` (Sepia) |
+| **Fujifilm 8-Sim** *(v4.1 Lmat)* | `ST` → **`Provia`**, `PT` → **`Astia`**, `VV` → **`Velvia`**, `VV2` → **`Classic Neg.`**, `FL` → **`Classic Chrome`**, `IN` → **`Pro Neg. Hi`**, `SH` → **`Eterna`**, `BW` → **`Acros`** | `NT` (Neutral), `SE` (Sepia) |
 
 > **Tip:** Press the **`?` / Trash** Help button on any row inside `Wildcard` or `Creative Looks` for built-in notes right on your camera screen. See [docs/CREATIVE_LOOKS.md](docs/CREATIVE_LOOKS.md) for the full color-science breakdown.
 
@@ -94,7 +123,7 @@ Before connecting USB on **any** platform:
 ### Windows 10 / 11 (1-Click Zero-Zadig Setup)
 1. Install **Python 3.10+** from [python.org](https://www.python.org/downloads/) *(check **"Add Python to PATH"**)*.
 2. Download and unzip **`Project_Wildcard_a6700_Desktop.zip`** from **[Releases](https://github.com/Mehanna98/Project-Wildcard-a6700/releases/latest)**.
-3. **One-time driver setup (no Zadig required):** plug your a6700 in (power ON, Mass Storage mode) and double-click **`windows\00_Setup_WinUSB_Driver.cmd`**. Accept the Administrator prompt — it automatically installs Microsoft **WinUSB** for both `054C:0E76` and `054C:0336` in one shot.
+3. **One-time driver setup (no Zadig required):** plug your a6700 in (power ON, Mass Storage mode) and double-click **`windows\00_Setup_WinUSB_Driver.cmd`**. Accept the Administrator prompt — it automatically installs Microsoft **WinUSB** for both `054C:0E76` and `054C:0336` in one shot using a reproducibly CI-built `libwdi` helper.
    - *(Already installed `libusb-win32` with Zadig? That continues working automatically too!)*
    - *(Want normal Windows Explorer SD-card access back anytime? Double-click **`windows\99_Restore_Normal_Windows_USB.cmd`** — restores standard Windows USB Mass Storage in 3 seconds.)*
 4. **Daily 10-second load (no Admin needed):** double-click **`windows\Project_Wildcard_a6700.cmd`** and press **Enter** → unplug USB when it says **`DONE!`**!
@@ -124,7 +153,7 @@ Unloading only clears Project Wildcard from RAM — **it is NOT a factory reset*
 
 - **[Safety & Zero-Flash Architecture (`docs/SAFETY.md`)](docs/SAFETY.md)** — Exact SHA-256 verification, BIONZ X wrong-camera blocklist, 4K frame-rate guard, and building all 17 `.so` modules from C source (`src/`).
 - **[Troubleshooting (`docs/TROUBLESHOOTING.md`)](docs/TROUBLESHOOTING.md)** — Plain-English fixes for Windows/macOS/Android setup, `3:2 Playback Fix`, `Use 24p`/`Use 25/50p`, `dmm_57f_already_divided`, and Cine EI revert.
-- **[Creative Looks Color Science Guide (`docs/CREATIVE_LOOKS.md`)](docs/CREATIVE_LOOKS.md)** — Full slot guide for **Stock**, **FX2 FL2/FL3**, and **v4.0 Lmat-calibrated Fujifilm 8-Sim**.
+- **[Creative Looks Color Science Guide (`docs/CREATIVE_LOOKS.md`)](docs/CREATIVE_LOOKS.md)** — Full slot guide for **Stock**, **FX2 FL2/FL3**, and **`v4.1` Lmat-calibrated Fujifilm 8-Sim**.
 
 ---
 
