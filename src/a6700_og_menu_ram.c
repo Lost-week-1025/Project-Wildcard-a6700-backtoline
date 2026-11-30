@@ -76,9 +76,9 @@
 #define APPFW_COLOR_GROUP_OFF     0x6890ULL
 #define APPFW_COLOR_SLOT7_OFF     0x6948ULL
 #define APPFW_COLOR_STOCK_COUNT   7U
-#define APPFW_SDISP_GROUP_OFF     0x56C0ULL
-#define APPFW_SDISP_SLOT7_OFF     0x5778ULL
-#define APPFW_SDISP_STOCK_COUNT   7U
+#define APPFW_SMODE_GROUP_OFF     0x4500ULL
+#define APPFW_SMODE_SLOT17_OFF    0x46A8ULL
+#define APPFW_SMODE_STOCK_COUNT   17U
 #define APPFW_MAP_PID_SUPPORT_VA  0x138BD888ULL
 
 #define APPFW_STOCK_DESC_293_OFF  0x4BF0090ULL
@@ -2392,11 +2392,11 @@ static int install_og_menu_ui(void) {
         out_s("RESULT=ABORT_MISMATCH reason=color_group_slot7_occupied\n");
         return 0;
     }
-    u32 *sdisp_cnt = (u32 *)(g_menu_table + APPFW_SDISP_GROUP_OFF + 8ULL);
-    struct menu_row_entry *slot7_sd = (struct menu_row_entry *)(g_menu_table + APPFW_SDISP_SLOT7_OFF);
-    if (*sdisp_cnt != APPFW_SDISP_STOCK_COUNT ||
-        slot7_sd->group_id != 0ULL || slot7_sd->setting_desc != 0ULL || slot7_sd->non_setting_desc != 0ULL) {
-        out_s("RESULT=ABORT_MISMATCH reason=sdisp_group_slot7_occupied\n");
+    u32 *smode_cnt = (u32 *)(g_menu_table + APPFW_SMODE_GROUP_OFF + 8ULL);
+    struct menu_row_entry *slot17_sm = (struct menu_row_entry *)(g_menu_table + APPFW_SMODE_SLOT17_OFF);
+    if (*smode_cnt != APPFW_SMODE_STOCK_COUNT ||
+        slot17_sm->group_id != 0ULL || slot17_sm->setting_desc != 0ULL || slot17_sm->non_setting_desc != 0ULL) {
+        out_s("RESULT=ABORT_MISMATCH reason=smode_group_slot17_occupied\n");
         return 0;
     }
 
@@ -2654,7 +2654,7 @@ static int install_og_menu_ui(void) {
     *(u64 *)(e293 + 0ULL) = (u64)og_view_293_hook;
     *(u64 *)(e293 + 8ULL) = (u64)og_ctrl_293_hook;
 
-    /* Populate Slot 12 (Operation Customize), Slot 7 (Color/Tone), & Slot 7 (Shooting Display) */
+    /* Populate Slot 12 (Operation Customize), Slot 7 (Color/Tone), & Slot 17 (Shooting Mode) */
     slot12->group_id = OG_GROUP_ID;
     slot12->setting_desc = 0ULL;
     slot12->non_setting_desc = (u64)g_parent_desc;
@@ -2665,10 +2665,10 @@ static int install_og_menu_ui(void) {
     slot7->non_setting_desc = (u64)g_look_parent_desc;
     *color_cnt = APPFW_COLOR_STOCK_COUNT + 1U;
 
-    slot7_sd->group_id = DESQ_GROUP_ID;
-    slot7_sd->setting_desc = 0ULL;
-    slot7_sd->non_setting_desc = (u64)g_desq_parent_desc;
-    *sdisp_cnt = APPFW_SDISP_STOCK_COUNT + 1U;
+    slot17_sm->group_id = DESQ_GROUP_ID;
+    slot17_sm->setting_desc = 0ULL;
+    slot17_sm->non_setting_desc = (u64)g_desq_parent_desc;
+    *smode_cnt = APPFW_SMODE_STOCK_COUNT + 1U;
 
     /* Save button handlers & install GOT hooks in safe dependency order */
     g_orig_btn_confirm = (ctrl_event_fn)got_conf;
@@ -2908,7 +2908,7 @@ __attribute__((visibility("default"))) void _init(void) {
         flush_result();
         return;
     }
-    out_s("MENU_INSTALLED=1 path1=Setup/OperationCustomize/Wildcard path2=ExposureColor/ColorTone/CreativeLooks path3=Shooting/ShootingDisplay/DeSqueezeDisplay og=");
+    out_s("MENU_INSTALLED=1 path1=Setup/OperationCustomize/Wildcard path2=ExposureColor/ColorTone/CreativeLooks path3=Shooting/ShootingMode/DeSqueezeDisplay og=");
     out_s(g_og_on ? "ON" : "OFF");
     out_s(" pb32="); out_s(g_pb_on ? "ON" : "OFF");
     out_s(" sd_bypass="); out_s(g_sd_on ? "ON" : "OFF");

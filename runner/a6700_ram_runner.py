@@ -828,7 +828,7 @@ def cmd_wildcard(jiritsu_mod=None) -> list[tuple[str, str]]:
             "     (4K Open Gate 3:2 | 3:2 Playback Fix | SD Speed Bypass | Shutter | Cine EI)",
             "  2. Exposure/Color -> Color/Tone -> Creative Looks",
             "     (Starts on Sony Stock; live switch to FX2 FL2/FL3 or Fujifilm 8-Sim + Rec WB notes)",
-            "  3. Shooting -> Shooting Display -> De-Squeeze Display",
+            "  3. Shooting -> Shooting Mode -> De-Squeeze Display",
             "     (Hardware 1.3x anamorphic de-squeeze 2.31:1 on LCD/EVF/HDMI + AF boxes; OFF by default)",
         ],
         jiritsu_mod=jiritsu_mod,

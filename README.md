@@ -91,8 +91,8 @@ Always boots cleanly on **Sony Stock** on fresh load — switch hardware ISP col
 | **FX2 (FL2 / FL3)** | `IN` → **`FL2 (Film 2)`**, `SH` → **`FL3 (Film 3)`** | `ST PT NT VV VV2 FL BW SE` |
 | **Fujifilm 8-Sim** *(v4.1 Lmat)* | `ST` → **`Provia`**, `PT` → **`Astia`**, `VV` → **`Velvia`**, `VV2` → **`Classic Neg.`**, `FL` → **`Classic Chrome`**, `IN` → **`Pro Neg. Hi`**, `SH` → **`Eterna`**, `BW` → **`Acros`** *(each slot includes a built-in `Rec WB:` note on screen)* | `NT` (Neutral), `SE` (Sepia) |
 
-### 3. `Shooting → Shooting Display → De-Squeeze Display`
-Native hardware **1.3x Anamorphic De-Squeeze** tucked right inside Sony's Red Shooting Display menu — **OFF by default** so spherical lenses look normal until you mount an anamorphic lens:
+### 3. `Shooting → Shooting Mode → De-Squeeze Display`
+Native hardware **1.3x Anamorphic De-Squeeze** tucked right near the top of Sony's Red Shooting menu (Red #4) — **OFF by default** so spherical lenses look normal until you mount an anamorphic lens:
 
 | Toggle | What It Unlocks | Where to Use It |
 |---|---|---|

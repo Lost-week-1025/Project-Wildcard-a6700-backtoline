@@ -101,7 +101,7 @@ class MainActivity : AppCompatActivity() {
         btnRestore.setOnClickListener { runRestoreLooks() }
         btnSelfTest.setOnClickListener { runOfflineSelfTest() }
 
-        appendLog("Project Wildcard a6700 (Android USB-OTG v2.2.0)")
+        appendLog("Project Wildcard a6700 (Android USB-OTG v2.2.1)")
         appendLog("100% Zero-Flash RAM-Only · Sony ILCE-6700 FW v2.00")
         appendLog("--------------------------------------------------")
         refreshUsbStatus()
@@ -260,7 +260,7 @@ class MainActivity : AppCompatActivity() {
                 appendLog("     (Open Gate 3:2 | 3:2 Playback | SD Bypass | Shutter | Cine EI)")
                 appendLog("  2. Exposure/Color -> Color/Tone -> Creative Looks")
                 appendLog("     (Stock | FX2 FL2/FL3 | Fujifilm 8-Sim + Rec WB notes)")
-                appendLog("  3. Shooting -> Shooting Display -> De-Squeeze Display")
+                appendLog("  3. Shooting -> Shooting Mode -> De-Squeeze Display")
                 appendLog("     (Hardware 1.3x anamorphic de-squeeze 2.31:1; OFF by default)")
                 appendLog("==================================================")
             } catch (e: Exception) {
