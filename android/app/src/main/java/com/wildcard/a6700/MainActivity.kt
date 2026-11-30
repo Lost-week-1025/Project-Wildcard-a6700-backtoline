@@ -101,7 +101,7 @@ class MainActivity : AppCompatActivity() {
         btnRestore.setOnClickListener { runRestoreLooks() }
         btnSelfTest.setOnClickListener { runOfflineSelfTest() }
 
-        appendLog("Project Wildcard a6700 (Android USB-OTG v2.2.1)")
+        appendLog("Project Wildcard a6700 (Android USB-OTG v2.2.2)")
         appendLog("100% Zero-Flash RAM-Only · Sony ILCE-6700 FW v2.00")
         appendLog("--------------------------------------------------")
         refreshUsbStatus()

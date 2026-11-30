@@ -89,8 +89,8 @@
     {
       "name": "a6700_og_menu_ram",
       "file": "a6700_og_menu_ram.so",
-      "size": 65144,
-      "sha256": "9db9e065dfdf170e87f82f4b20540a90bf425ca8266277360511cd90dc50c027"
+      "size": 65320,
+      "sha256": "dff914f24cf85518551556b6fb9e8e7a05acc0885ff86bb986cce4d27fdcd5e4"
     },
     {
       "name": "a6700_sd_bypass_ram",

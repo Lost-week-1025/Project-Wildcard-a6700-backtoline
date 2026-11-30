@@ -2004,31 +2004,31 @@ static const char *lookup_creative_look_str(int lp, u32 rid) {
         case 0x021C658EU:
         case 0x021C6FE8U:
         case 0x021C71EBU: return (lp == 2) ? "Provia" : 0;
-        case 0x021C61CEU: return (lp == 2) ? "Provia: Balanced everyday slide film, natural contrast. Rec WB: AWB Std (0,0)." : 0;
+        case 0x021C61CEU: return (lp == 2) ? "Provia: Balanced everyday slide film.\nRec WB: AWB Std or 5500K (Daylight), shift 0,0 (or A1 outdoors)." : 0;
 
         /* PT -> Astia (Fuji only) */
         case 0x021C6654U:
         case 0x021C6F8BU:
         case 0x021C718EU: return (lp == 2) ? "Astia" : 0;
-        case 0x0204E581U: return (lp == 2) ? "Astia: Soft portrait slide film, smooth skin tones. Rec WB: AWB Ambience or A1." : 0;
+        case 0x0204E581U: return (lp == 2) ? "Astia: Soft portrait slide film, smooth skin.\nRec WB: AWB Ambience or 5500-5800K, shift A1 (M0.5 opt)." : 0;
 
         /* VV -> Velvia (Fuji only) */
         case 0x021C687BU:
         case 0x021C6F80U:
         case 0x021C71BCU: return (lp == 2) ? "Velvia" : 0;
-        case 0x021C6190U: return (lp == 2) ? "Velvia: Punchy landscape slide film, rich greens/blues. Rec WB: Daylight 5500K." : 0;
+        case 0x021C6190U: return (lp == 2) ? "Velvia: Vivid landscape slide, rich greens/blues.\nRec WB: 5500K Daylight (6000K sunset), shift 0 or A1." : 0;
 
         /* VV2 -> Classic Neg. (Fuji only) */
         case 0x021C689AU:
         case 0x021C6F4DU:
         case 0x021C70DDU: return (lp == 2) ? "Classic Neg." : 0;
-        case 0x021C6617U: return (lp == 2) ? "Classic Neg.: Street film, teal shadows & warm tones. Rec WB: Daylight / A2 G1." : 0;
+        case 0x021C6617U: return (lp == 2) ? "Classic Neg.: Street film, teal shadows & warm skin.\nRec WB: 5500-5800K (or AWB Amb), shift A2 G1." : 0;
 
         /* FL -> Classic Chrome (Fuji only) */
         case 0x021C6CC9U:
         case 0x021C6FDAU:
         case 0x021C725DU: return (lp == 2) ? "Classic Chrome" : 0;
-        case 0x021C6CA9U: return (lp == 2) ? "Classic Chrome: Documentary film, muted tones. Rec WB: Daylight + A2-A3, G1." : 0;
+        case 0x021C6CA9U: return (lp == 2) ? "Classic Chrome: Documentary film, muted tones.\nRec WB: 5500-5800K Daylight, shift A2-A3, G1." : 0;
 
         /* IN -> FX2 FL2 (lp==1) | Fujifilm Pro Neg. Hi (lp==2) */
         case 0x021C6857U:
@@ -2036,7 +2036,7 @@ static const char *lookup_creative_look_str(int lp, u32 rid) {
         case 0x021C7129U: return (lp == 1) ? "FL2 (Film 2)" : "Pro Neg. Hi";
         case 0x021C626CU: return (lp == 1)
             ? "Sony FX2 FL2 (Film 2): Nostalgic cinema film look with soft contrast and calm colors."
-            : "Pro Neg. Hi: Studio portrait film, clean skin tones. Rec WB: AWB White (0,0).";
+            : "Pro Neg. Hi: Studio portrait, clean skin tones.\nRec WB: AWB White or 5500K day / 3200K indoor, shift 0,0.";
 
         /* SH -> FX2 FL3 (lp==1) | Fujifilm Eterna (lp==2) */
         case 0x021C6961U:
@@ -2044,13 +2044,13 @@ static const char *lookup_creative_look_str(int lp, u32 rid) {
         case 0x021C70FBU: return (lp == 1) ? "FL3 (Film 3)" : "Eterna";
         case 0x021C6287U: return (lp == 1)
             ? "Sony FX2 FL3 (Film 3): Clean cinema film look with gentle contrast and glossy tones."
-            : "Eterna: Wide-latitude cinema film, soft highlights. Rec WB: 5600K (+ A1 G0.5).";
+            : "Eterna: Wide-latitude cinema film, soft highlights.\nRec WB: 5600K day / 3200K indoor, shift A1 G0.5.";
 
         /* BW -> Acros (Fuji only) */
         case 0x021C65F8U:
         case 0x021C6F63U:
         case 0x021C71A2U: return (lp == 2) ? "Acros" : 0;
-        case 0x0204E587U: return (lp == 2) ? "Acros: Fine-art B&W film, rich blacks & smooth tones. Rec WB: AWB Std (or A4)." : 0;
+        case 0x0204E587U: return (lp == 2) ? "Acros: Fine-art B&W, rich blacks & smooth tones.\nRec WB: AWB Std or 5500K (6500K / A4 = yellow filter)." : 0;
 
         default: return 0;
     }
