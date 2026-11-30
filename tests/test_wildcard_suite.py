@@ -100,13 +100,25 @@ class ZeroFlashAndPayloadTests(unittest.TestCase):
             with self.assertRaises(doctor.SafetyError):
                 doctor.verify_pmca_pin(copy_dir)
 
-    def test_all_17_payloads_verified(self):
+    def test_all_20_payloads_verified(self):
         verified = runner.verify_all_payloads()
-        self.assertEqual(len(verified), 17)
+        self.assertEqual(len(verified), 20)
         names = {Path(v["file"]).name for v in verified}
         self.assertIn("a6700_og_menu_ram.so", names)
         self.assertIn("a6700_looks_pack_ram.so", names)
         self.assertIn("a6700_cc_restore_stock.so", names)
+        self.assertIn("a6700_desq_probe_ro.so", names)
+        self.assertIn("a6700_desq_ram.so", names)
+        self.assertIn("a6700_desq_off_ram.so", names)
+
+    def test_desqueeze_and_fuji_wb_notes_embedded(self):
+        menu_bin = (REPO_ROOT / "payloads" / "a6700_og_menu_ram.so").read_bytes()
+        looks_bin = (REPO_ROOT / "payloads" / "a6700_looks_pack_ram.so").read_bytes()
+        self.assertIn(b"De-Squeeze Display", menu_bin)
+        self.assertIn(b"De-Squeeze (1.3x)", menu_bin)
+        self.assertEqual(menu_bin.count(b"Rec WB:"), 8)
+        self.assertIn(b"a6700_apply_desq", looks_bin)
+        self.assertIn(b"a6700_get_desq_on", looks_bin)
 
     def test_android_bundled_payloads_match_root(self):
         android_assets = REPO_ROOT / "android" / "app" / "src" / "main" / "assets" / "payloads"
@@ -196,7 +208,7 @@ class DoctorAndSafetyTests(unittest.TestCase):
             text=True,
             check=True,
         )
-        self.assertIn("ALL 17 PAYLOADS VERIFIED", dry.stdout)
+        self.assertIn("ALL 20 PAYLOADS VERIFIED", dry.stdout)
 
         doc = subprocess.run(
             [sys.executable, "-I", "-B", str(RUNNER_DIR / "a6700_ram_runner.py"), "--doctor", "--json"],
@@ -206,7 +218,7 @@ class DoctorAndSafetyTests(unittest.TestCase):
         )
         parsed = json.loads(doc.stdout)
         self.assertTrue(parsed["zero_flash_tree_verified"])
-        self.assertEqual(parsed["payloads_verified"], 17)
+        self.assertEqual(parsed["payloads_verified"], 20)
         self.assertTrue(parsed["bionz_x_guard_ok"])
 
 

@@ -827,7 +827,9 @@ def cmd_wildcard(jiritsu_mod=None) -> list[tuple[str, str]]:
             "  1. Setup -> Operation Customize -> Wildcard",
             "     (4K Open Gate 3:2 | 3:2 Playback Fix | SD Speed Bypass | Shutter | Cine EI)",
             "  2. Exposure/Color -> Color/Tone -> Creative Looks",
-            "     (Starts on Sony Stock; live switch to FX2 FL2/FL3 or Fujifilm 8-Sim)",
+            "     (Starts on Sony Stock; live switch to FX2 FL2/FL3 or Fujifilm 8-Sim + Rec WB notes)",
+            "  3. Shooting -> Shooting Display -> De-Squeeze Display",
+            "     (Hardware 1.3x anamorphic de-squeeze 2.31:1 on LCD/EVF/HDMI + AF boxes; OFF by default)",
         ],
         jiritsu_mod=jiritsu_mod,
     )
@@ -886,6 +888,9 @@ def main() -> None:
     g.add_argument("--restore-looks",  action="store_true", help="Restore Creative Look CP tables & cache to 100%% factory stock")
     g.add_argument("--probe",          action="store_true", help="Read-only AP-RAM safety check (Cine EI / Pro Pack)")
     g.add_argument("--og-probe",       action="store_true", help="Read-only CP-RAM safety check (Open Gate / Creative Looks)")
+    g.add_argument("--desq-probe",     action="store_true", help="Read-only VDF de-squeeze safety check (zero writes)")
+    g.add_argument("--desq-on",        action="store_true", help="Enable RAM-only 1.3x Anamorphic De-Squeeze Display directly")
+    g.add_argument("--desq-off",       action="store_true", help="Disable RAM-only 1.3x Anamorphic De-Squeeze Display directly")
     g.add_argument("--open-gate",      action="store_true", help="Apply RAM-only Open Gate (4K 3:2) directly without menu")
     g.add_argument("--og-off",         action="store_true", help="Revert Open Gate RAM sites back to stock 16:9")
     g.add_argument("--sd-bypass",      action="store_true", help="Apply RAM-only SD Card Speed-Limit Bypass directly")
@@ -927,6 +932,12 @@ def main() -> None:
         _run_live_session("a6700_probe_ro.so", "probe_ro")
     elif args.og_probe:
         _run_live_session("a6700_og_probe_ro.so", "og_probe_ro")
+    elif args.desq_probe:
+        _run_live_session("a6700_desq_probe_ro.so", "desq_probe_ro")
+    elif args.desq_on:
+        _run_live_session("a6700_desq_ram.so", "desq_apply_ram")
+    elif args.desq_off:
+        _run_live_session("a6700_desq_off_ram.so", "desq_off_ram")
     elif args.open_gate:
         _run_live_session("a6700_og_ram.so", "og_apply_ram")
     elif args.og_off:

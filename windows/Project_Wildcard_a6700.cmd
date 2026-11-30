@@ -76,8 +76,9 @@ if "%RC%"=="0" (
   echo         ^| Power-Off Shutter ^| Cine EI / Quick^)
   echo     2. Exposure/Color -^> Color/Tone -^> Creative Looks
   echo        ^(Starts on Sony Stock; live switch to FX2 FL2/FL3 or
-  echo         Fujifilm 8-Sim: Provia, Astia, Velvia, Classic Neg.,
-  echo         Classic Chrome, Pro Neg. Hi, Eterna, Acros^)
+  echo         Fujifilm 8-Sim with built-in Rec WB notes^)
+  echo     3. Shooting -^> Shooting Display -^> De-Squeeze Display
+  echo        ^(Hardware 1.3x anamorphic de-squeeze 2.31:1; OFF by default^)
   echo ============================================================
 ) else (
   echo ============================================================

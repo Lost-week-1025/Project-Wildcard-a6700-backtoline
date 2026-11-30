@@ -27,6 +27,28 @@ When you switch packs, Sony's native `Creative Look` menu, `Fn` tile, headers, a
 
 ---
 
+## Recommended White Balance (WB) & Shift Guide (Fujifilm 8-Sim)
+
+> **Built right into your camera:** When the **Fujifilm 8-Sim** pack is active, scrolling through each Creative Look on your a6700 displays a short **`Rec WB:`** note right in the bottom help banner — no cheat sheet required in the field!
+
+**How White Balance works with Fujifilm sims:**
+- Real Fujifilm cameras do **not** automatically change White Balance when you scroll through base Film Simulations — those famous warm/amber WB shifts come from **custom Fujifilm "recipes"** dialed in on top.
+- Because Project Wildcard's `v4.1` hardware matrices are white-preserving across all 16 Kelvin bins (`10,000K → 1,000K`), **regular `AWB (Standard)` or matching `Daylight` / `Kelvin`** already produces the authentic straight-out-of-camera Fujifilm look.
+- If you also want the popular **warm Fujifilm-recipe look**, dial in the optional Sony **A–B / G–M White Balance Shift** below *(tip: switching Sony's **Priority Set in AWB** from `Standard` to `Ambience` is a great 1-click warm-film boost!)*:
+
+| Slot | Fujifilm Sim | Authentic Fuji Baseline WB | Optional "Fuji Recipe" Twist (Sony A–B / G–M Shift) |
+|---|---|---|---|
+| `ST` | **Provia** | `AWB (Standard)` or `Daylight` | `0, 0` *(or `A1` outdoors for slightly warmer skin)* |
+| `PT` | **Astia** | `AWB (Standard)` or `Daylight` | `AWB (Ambience)` or `A1, M0.5` for a soft portrait glow |
+| `VV` | **Velvia** | `Daylight (5500K)` *(keeps sunsets rich!)* | `Shade` or `A1` for punchy golden-hour landscapes |
+| `VV2` | **Classic Neg.** | `AWB (Standard)` | `Daylight` or `AWB (Ambience)` + **`A2, G1`** *(nostalgic street film vibe)* |
+| `FL` | **Classic Chrome** | `AWB (Standard)` or `Daylight` | `Daylight (5500K)` + **`A2–A3, G1`** *(warm documentary recipe look)* |
+| `IN` | **Pro Neg. Hi** | `AWB (White Priority)` or exact Kelvin | Keep at `0, 0` for clean, true-to-life studio skin tones |
+| `SH` | **Eterna** | Locked Kelvin (`5600K` day / `3200K` indoor) | `5600K` + **`A1, G0.5`** *(cinematic tint, zero WB drift mid-shot)* |
+| `BW` | **Acros** | `AWB (Standard)` | Optional B&W trick: warm WB (`6500K` / `A4`) mimics a subtle yellow filter for brighter skin & deeper skies |
+
+---
+
 ## How the BIONZ XR Hardware Pipeline Works (`v4.1`)
 
 Unlike LUT overlays or post-production filters, Project Wildcard updates the coprocessor's real-time hardware ISP color tables in volatile CP RAM:

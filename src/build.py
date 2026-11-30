@@ -38,6 +38,9 @@ TARGETS = [
     ("a6700_og_menu_ram",       SRC_DIR / "a6700_og_menu_ram.c",      OUT_DIR / "a6700_og_menu_ram.so",       ["-Os"]),
     ("a6700_sd_bypass_ram",     SRC_DIR / "a6700_sd_bypass_ram.c",    OUT_DIR / "a6700_sd_bypass_ram.so",     ["-DSD_BYPASS_OFF=0"]),
     ("a6700_sd_bypass_off_ram", SRC_DIR / "a6700_sd_bypass_ram.c",    OUT_DIR / "a6700_sd_bypass_off_ram.so", ["-DSD_BYPASS_OFF=1"]),
+    ("a6700_desq_probe_ro",     SRC_DIR / "a6700_desq_probe_ro.c",    OUT_DIR / "a6700_desq_probe_ro.so",     []),
+    ("a6700_desq_ram",          SRC_DIR / "a6700_desq_ram.c",         OUT_DIR / "a6700_desq_ram.so",          ["-DDESQ_OFF=0"]),
+    ("a6700_desq_off_ram",      SRC_DIR / "a6700_desq_ram.c",         OUT_DIR / "a6700_desq_off_ram.so",      ["-DDESQ_OFF=1"]),
 ]
 
 

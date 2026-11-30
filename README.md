@@ -22,7 +22,7 @@
 
 ---
 
-One 10-second USB plug-in from **Android (USB-OTG)**, **macOS**, or **Windows (Zero Zadig)** installs two native Sony menus directly into camera RAM — giving you instant on-camera toggles for **4K 3:2 Open Gate (`3840 × 2560`, 24p NTSC / 25p & 50p PAL)**, **independent 3:2 Playback Fix**, **SD Card Speed Bypass**, **Power-Off Shutter Curtain**, **FX30 Cine EI / Cine EI Quick**, and a live **Creative Looks Pack Switcher** (**Sony Stock**, **FX2 FL2/FL3**, and **8 Hardware Fujifilm Film Simulations `v4.1`** with full live native Sony menu names).
+One 10-second USB plug-in from **Android (USB-OTG)**, **macOS**, or **Windows (Zero Zadig)** installs three native Sony menus directly into camera RAM — giving you instant on-camera toggles for **4K 3:2 Open Gate (`3840 × 2560`, 24p NTSC / 25p & 50p PAL)**, **independent 3:2 Playback Fix**, **SD Card Speed Bypass**, **Power-Off Shutter Curtain**, **FX30 Cine EI / Cine EI Quick**, **Hardware 1.3x Anamorphic De-Squeeze Display (`2.31:1` on LCD, EVF & HDMI + synced AF boxes)**, and a live **Creative Looks Pack Switcher** (**Sony Stock**, **FX2 FL2/FL3**, and **8 Hardware Fujifilm Film Simulations `v4.1`** with full live native Sony menu names and built-in **Recommended WB** on-camera notes).
 
 Nothing is **ever** written to camera flash. Pulling the battery for 10 seconds clears Project Wildcard from RAM and returns your camera firmware to stock (**NOT a factory reset** — your custom buttons, My Menu, Memory Recall presets, user LUTs, and personal settings stay completely untouched).
 
@@ -89,9 +89,16 @@ Always boots cleanly on **Sony Stock** on fresh load — switch hardware ISP col
 |---|---|---|
 | **Stock** *(Default)* | All 10 original Sony Creative Looks & native names | All 10 (`ST PT NT VV VV2 FL IN SH BW SE`) |
 | **FX2 (FL2 / FL3)** | `IN` → **`FL2 (Film 2)`**, `SH` → **`FL3 (Film 3)`** | `ST PT NT VV VV2 FL BW SE` |
-| **Fujifilm 8-Sim** *(v4.1 Lmat)* | `ST` → **`Provia`**, `PT` → **`Astia`**, `VV` → **`Velvia`**, `VV2` → **`Classic Neg.`**, `FL` → **`Classic Chrome`**, `IN` → **`Pro Neg. Hi`**, `SH` → **`Eterna`**, `BW` → **`Acros`** | `NT` (Neutral), `SE` (Sepia) |
+| **Fujifilm 8-Sim** *(v4.1 Lmat)* | `ST` → **`Provia`**, `PT` → **`Astia`**, `VV` → **`Velvia`**, `VV2` → **`Classic Neg.`**, `FL` → **`Classic Chrome`**, `IN` → **`Pro Neg. Hi`**, `SH` → **`Eterna`**, `BW` → **`Acros`** *(each slot includes a built-in `Rec WB:` note on screen)* | `NT` (Neutral), `SE` (Sepia) |
 
-> **Tip:** Press the **`?` / Trash** Help button on any row inside `Wildcard` or `Creative Looks` for built-in notes right on your camera screen. See [docs/CREATIVE_LOOKS.md](docs/CREATIVE_LOOKS.md) for the full color-science breakdown.
+### 3. `Shooting → Shooting Display → De-Squeeze Display`
+Native hardware **1.3x Anamorphic De-Squeeze** tucked right inside Sony's Red Shooting Display menu — **OFF by default** so spherical lenses look normal until you mount an anamorphic lens:
+
+| Toggle | What It Unlocks | Where to Use It |
+|---|---|---|
+| **De-Squeeze (1.3x)** | True real-time hardware **1.3x (`2.31:1`) anamorphic de-squeeze** across **LCD, EVF, and HDMI** with synchronized **AF / Eye-AF / Touch Tracking boxes** — zero cropping, zero flash writes, zero CP code patches. Toggles cleanly alongside **4K Open Gate (3:2)** in any order. | Movie & Stills modes (`OFF` by default; toggle `ON` when using a 1.3x / 1.33x anamorphic lens) |
+
+> **Tip:** Press the **`?` / Trash** Help button on any row inside `Wildcard`, `Creative Looks`, or `De-Squeeze Display` for built-in notes right on your camera screen. See [docs/CREATIVE_LOOKS.md](docs/CREATIVE_LOOKS.md) for the full color-science breakdown and **Recommended White Balance cheat sheet** for all 8 Fujifilm simulations.
 
 ---
 
@@ -151,9 +158,9 @@ Unloading only clears Project Wildcard from RAM — **it is NOT a factory reset*
 
 ## Documentation
 
-- **[Safety & Zero-Flash Architecture (`docs/SAFETY.md`)](docs/SAFETY.md)** — Exact SHA-256 verification, BIONZ X wrong-camera blocklist, 4K frame-rate guard, and building all 17 `.so` modules from C source (`src/`).
+- **[Safety & Zero-Flash Architecture (`docs/SAFETY.md`)](docs/SAFETY.md)** — Exact SHA-256 verification, BIONZ X wrong-camera blocklist, 4K frame-rate guard, and building all 20 `.so` modules from C source (`src/`).
 - **[Troubleshooting (`docs/TROUBLESHOOTING.md`)](docs/TROUBLESHOOTING.md)** — Plain-English fixes for Windows/macOS/Android setup, `3:2 Playback Fix`, `Use 24p`/`Use 25/50p`, `dmm_57f_already_divided`, and Cine EI revert.
-- **[Creative Looks Color Science Guide (`docs/CREATIVE_LOOKS.md`)](docs/CREATIVE_LOOKS.md)** — Full slot guide for **Stock**, **FX2 FL2/FL3**, and **`v4.1` Lmat-calibrated Fujifilm 8-Sim**.
+- **[Creative Looks & WB Guide (`docs/CREATIVE_LOOKS.md`)](docs/CREATIVE_LOOKS.md)** — Full slot map, Recommended White Balance cheat sheet for all 8 Fujifilm simulations, and `v4.1` Lmat color-science breakdown.
 
 ---
 

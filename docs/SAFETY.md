@@ -7,7 +7,7 @@ Project Wildcard a6700 is engineered around one non-negotiable rule: **zero perm
 ## 1. 100% Zero-Flash RAM-Only Design
 - **Never modifies permanent storage:** Zero writes to `/dev/nflash*`, `/cp/cpapp-b.bin`, `/usr/lib/appFw.so`, `/setting/BACKUP.BIN`, or any `.uxc` menu file.
 - **Zero flash-writer binaries in repo:** Automated CI and `--doctor` scan the repository tree to guarantee no flash-writing binaries exist anywhere.
-- **Zero CP executable code patches:** Coprocessor updates touch only volatile data tables in CP RAM (`Lmat` / `Chroma` / sensor window tables).
+- **Zero CP executable code patches:** Coprocessor updates touch only volatile data tables in CP RAM (`Lmat` / `Chroma` / sensor window / VDF display de-squeeze tables).
 - **Instant full firmware revert:** Removing the NP-FZ100 battery for 10 seconds clears both AP Linux RAM and CP sensor RAM back to stock firmware while leaving your personal settings, custom buttons, My Menu, Memory Recall presets, and user LUTs untouched (**NOT a factory reset**).
 
 ---
@@ -29,7 +29,7 @@ Every load session enforces multiple checks before a single byte of camera RAM i
 
 ---
 
-## 4. Building All 17 Payloads From Source
+## 4. Building All 20 Payloads From Source
 Every `.so` module in `payloads/` is compiled with `-Wall -Wextra -Werror`, `DT_NEEDED = 0`, `0 R_AARCH64_GLOB_DAT`, and `< 64 KiB` from the freestanding C sources in `src/` using Zig 0.13+:
 
 ```bash

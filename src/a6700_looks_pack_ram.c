@@ -27,6 +27,7 @@
  */
 #include "a6700_fl23_spec.h"
 #include "a6700_fuji_spec.h"
+#include "a6700_desq_spec.h"
 
 /* ---- Exact 7-syscall surface (ZERO mprotect, ZERO pwrite64, ZERO flash) -- */
 #define NR_unlinkat 35
@@ -318,11 +319,20 @@ typedef void *(*fn_dlopen_t)(const char *path, int flags);
 typedef void *(*fn_dlsym_t)(void *handle, const char *sym);
 typedef int   (*fn_dlclose_t)(void *handle);
 typedef int   (*fn_get_pack_t)(void);
+typedef void  (*fn_mbx_ctor_t)(u32 mbx[4], u32 kind);
+typedef void  (*fn_mbx_dtor_t)(u32 mbx[4]);
+typedef int   (*fn_vdf_send_t)(const void *cmd, u32 len, u32 reply_mbx, u32 route, u32 flag);
+typedef int   (*fn_vdf_recv_t)(void *resp, u32 len, u32 reply_mbx);
 
 static fn_dmm_alloc_t g_dmm_alloc;
 static fn_dmm_free_t  g_dmm_free;
 static fn_sen_dma_t   g_sen_dma;
+static fn_mbx_ctor_t  g_mbx_ctor;
+static fn_mbx_dtor_t  g_mbx_dtor;
+static fn_vdf_send_t  g_vdf_send;
+static fn_vdf_recv_t  g_vdf_recv;
 static volatile int   g_ready;
+static volatile int   g_desq_ready;
 static volatile int   g_cp_lock;
 
 static u8 *g_cp_buf;
@@ -666,12 +676,232 @@ out:
     return ok;
 }
 
+/* ---- Zero-Code-Patch Native VDF Anamorphic De-Squeeze (Option A: mode=1) -- */
+static u16 desq_rd_u16(const u8 *p) { return (u16)p[0] | (u16)((u16)p[1] << 8); }
+static u32 desq_rd_u32(const u8 *p) {
+    return (u32)p[0] | ((u32)p[1] << 8) | ((u32)p[2] << 16) | ((u32)p[3] << 24);
+}
+static void desq_wr_u32(u8 *p, u32 v) {
+    p[0] = (u8)(v & 0xFFU); p[1] = (u8)((v >> 8) & 0xFFU);
+    p[2] = (u8)((v >> 16) & 0xFFU); p[3] = (u8)((v >> 24) & 0xFFU);
+}
+static void desq_cpy(u8 *d, const u8 *s, u32 n) { for (u32 i = 0; i < n; i++) d[i] = s[i]; }
+
+/* Hard-refuse any CP write below CP DATA region (0x00E99000) -> 0 CP code patches! */
+static int desq_dma_write_data(u32 cp_va, const u8 *src, u32 len) {
+    if (cp_va < 0x00E99000U || (cp_va + len) > OG_CP_HI) return 0;
+    return cp_dma_write_contig(cp_va, src, len);
+}
+
+static int desq_verify_cp_guards(void) {
+    for (u32 i = 0; i < DESQ_CP_PAGE_COUNT; i++) {
+        u8 *p = cp_dma_read_span(DESQ_CP_PAGES[i].cp_va, CP_PAGE, 0, 0);
+        u8 dig[32];
+        if (!p || (sha_buf(p, CP_PAGE, dig), !mem_eq(dig, DESQ_CP_PAGES[i].sha256, 32U))) return 0;
+    }
+    return 1;
+}
+
+static int desq_send_vdf_ipc(u8 mode, u8 panel, u8 evf, u8 hdmi) {
+    if (!g_mbx_ctor || !g_mbx_dtor || !g_vdf_send || !g_vdf_recv) return 0;
+    u8 cmd[DESQ_VDF_CMD_LEN] = {
+        0x01U, 0x20U, 0x27U, 0x03U, 0x0CU, 0x00U, 0x01U, 0x00U,
+        mode, panel, evf, hdmi
+    };
+    u8 resp[DESQ_VDF_RESP_LEN];
+    for (u32 i = 0; i < DESQ_VDF_RESP_LEN; i++) resp[i] = 0xFFU;
+    u32 mbx[4] = { 0U, 0U, 0U, 0U };
+    g_mbx_ctor(mbx, 2U);
+    if (mbx[0] == 0U) return 0;
+    int s_rc = g_vdf_send(cmd, DESQ_VDF_CMD_LEN, mbx[0], DESQ_VDF_IPC_ROUTE, 0U);
+    int r_rc = (s_rc == 0) ? g_vdf_recv(resp, DESQ_VDF_RESP_LEN, mbx[0]) : -1;
+    g_mbx_dtor(mbx);
+    if (s_rc != 0 || r_rc != 0) return 0;
+    return (desq_rd_u16(resp + 2U) == DESQ_VDF_RESP_CMD) && (desq_rd_u32(resp + 8U) == 0U);
+}
+
+static int get_desq_on_impl(void) {
+    if (!__atomic_load_n(&g_desq_ready, __ATOMIC_ACQUIRE)) return -2;
+    cp_lock();
+    struct cp_session s;
+    int res = -1;
+    if (cp_session_open(&s)) {
+        u8 *ds = cp_dma_read_span(DESQ_DEV_LCD_BASE + DESQ_DEV_STATE_OFF, 2U, 0, 0);
+        if (ds) res = (ds[0] != 0U && ds[1] == 1U) ? 1 : 0;
+        cp_session_close(&s);
+    }
+    cp_unlock();
+    return res;
+}
+
+static int apply_desq_impl(int enable) {
+    if (!__atomic_load_n(&g_desq_ready, __ATOMIC_ACQUIRE)) return 0;
+    static const u32 kDevBases[3] = { DESQ_DEV_LCD_BASE, DESQ_DEV_EVF_BASE, DESQ_DEV_HDMI_BASE };
+    static const u32 kDevVtbls[3] = { DESQ_DEV_LCD_VTBL, DESQ_DEV_EVF_VTBL, DESQ_DEV_HDMI_VTBL };
+    static const u32 kRectVas[4]  = { DESQ_AF_LCD_VA, DESQ_TRK_LCD_VA, DESQ_AF_EVF_VA, DESQ_TRK_EVF_VA };
+
+    cp_lock();
+    struct cp_session s;
+    int ok = 0;
+    if (!cp_session_open(&s)) { cp_unlock(); return 0; }
+    if (!desq_verify_cp_guards()) goto out;
+
+    /* PASS 1: Dry preimage check (fit word, VDF vtables, 5 guards, 4 AF/TRK rects) */
+    u8 *pf = cp_dma_read_span(DESQ_FIT_169_VA, 4U, 0, 0);
+    if (!pf) goto out;
+    u32 fit_v = desq_rd_u32(pf);
+    if (fit_v != DESQ_FIT_STOCK_VAL && fit_v != DESQ_FIT_OG_VAL) goto out;
+    int og_active = (fit_v == DESQ_FIT_OG_VAL);
+
+    u8 orig_master[4], orig_dev[3][2], orig_disp[16], orig_rects[4][8];
+    u8 t_rects[4] = { 0, 0, 0, 0 };
+    u8 t_disp = 0, t_vdf = 0;
+
+    u8 *pv = cp_dma_read_span(DESQ_VDF_INPUT_BASE, 4U, 0, 0);
+    if (!pv || desq_rd_u32(pv) != DESQ_VDF_INPUT_VTBL) goto out;
+    u8 *pm = cp_dma_read_span(DESQ_VDF_MASTER_VA, 4U, 0, 0);
+    if (!pm) goto out;
+    desq_cpy(orig_master, pm, 4U);
+
+    for (u32 d = 0; d < 3U; d++) {
+        u8 *dv = cp_dma_read_span(kDevBases[d], 4U, 0, 0);
+        if (!dv || desq_rd_u32(dv) != kDevVtbls[d]) goto out;
+        u8 *ds = cp_dma_read_span(kDevBases[d] + DESQ_DEV_STATE_OFF, 2U, 0, 0);
+        if (!ds) goto out;
+        orig_dev[d][0] = ds[0]; orig_dev[d][1] = ds[1];
+    }
+    u8 *ps = cp_dma_read_span(DESQ_DISP_SHADOW_VA, 16U, 0, 0);
+    if (!ps) goto out;
+    desq_cpy(orig_disp, ps, 16U);
+
+    {
+        u8 *g0 = cp_dma_read_span(DESQ_GUARD_AF_PRE_VA,  8U, 0, 0);
+        if (!g0 || !mem_eq(g0, DESQ_GUARD_PRE, 8U)) goto out;
+        u8 *g1 = cp_dma_read_span(DESQ_GUARD_AF_MID_VA, 24U, 0, 0);
+        if (!g1 || !mem_eq(g1, DESQ_GUARD_MID, 24U)) goto out;
+        u8 *g2 = cp_dma_read_span(DESQ_GUARD_TRK_PRE_VA, 8U, 0, 0);
+        if (!g2 || !mem_eq(g2, DESQ_GUARD_PRE, 8U)) goto out;
+        u8 *g3 = cp_dma_read_span(DESQ_GUARD_TRK_MID_VA, 24U, 0, 0);
+        if (!g3 || !mem_eq(g3, DESQ_GUARD_MID, 24U)) goto out;
+        u8 *g4 = cp_dma_read_span(DESQ_GUARD_TAIL_VA,   16U, 0, 0);
+        if (!g4 || !mem_eq(g4, DESQ_GUARD_TAIL, 16U)) goto out;
+    }
+    for (u32 i = 0; i < 4U; i++) {
+        u8 *pr = cp_dma_read_span(kRectVas[i], 8U, 0, 0);
+        if (!pr) goto out;
+        desq_cpy(orig_rects[i], pr, 8U);
+        int valid = (i < 2U)
+            ? (mem_eq(pr, DESQ_RECT_LCD_STOCK, 8U) || mem_eq(pr, DESQ_RECT_LCD_OG, 8U) || mem_eq(pr, DESQ_RECT_LCD_M1, 8U))
+            : (mem_eq(pr, DESQ_RECT_EVF_STOCK, 8U) || mem_eq(pr, DESQ_RECT_EVF_M1, 8U));
+        if (!valid) goto out;
+    }
+
+    const u8 want_mode = enable ? 1U : 0U;
+    const u8 want_en   = enable ? 1U : 0U;
+    const u8 *want_lcd = enable ? DESQ_RECT_LCD_M1 : (og_active ? DESQ_RECT_LCD_OG : DESQ_RECT_LCD_STOCK);
+    const u8 *want_evf = enable ? DESQ_RECT_EVF_M1 : DESQ_RECT_EVF_STOCK;
+    const u8 want_master[4] = { want_mode, want_en, want_en, want_en };
+    const u8 want_dev[2]    = { want_mode, want_en };
+    u8 want_disp[16];
+    desq_wr_u32(want_disp +  0U, (u32)want_mode);
+    desq_wr_u32(want_disp +  4U, (u32)want_en);
+    desq_wr_u32(want_disp +  8U, (u32)want_en);
+    desq_wr_u32(want_disp + 12U, (u32)want_en);
+
+    /* PASS 2: Apply pure DATA rects + DISP shadow + Native VDF IPC (+ DMA sync for sleeping devs) */
+    for (u32 i = 0; i < 4U; i++) {
+        const u8 *tgt = (i < 2U) ? want_lcd : want_evf;
+        if (!mem_eq(orig_rects[i], tgt, 8U)) {
+            if (!desq_dma_write_data(kRectVas[i], tgt, 8U)) goto rollback;
+            t_rects[i] = 1U;
+        }
+    }
+    if (!mem_eq(orig_disp, want_disp, 16U)) {
+        if (!desq_dma_write_data(DESQ_DISP_SHADOW_VA, want_disp, 16U)) goto rollback;
+        t_disp = 1U;
+    }
+    t_vdf = 1U;
+    (void)desq_send_vdf_ipc(want_mode, want_en, want_en, want_en);
+
+    int all_devs_ok = 0;
+    for (u32 tries = 0; tries < 20U; tries++) {
+        int now = 1;
+        u8 *m2 = cp_dma_read_span(DESQ_VDF_MASTER_VA, 4U, 0, 0);
+        if (!m2 || !mem_eq(m2, want_master, 4U)) now = 0;
+        for (u32 d = 0; d < 3U && now; d++) {
+            u8 *ds = cp_dma_read_span(kDevBases[d] + DESQ_DEV_STATE_OFF, 2U, 0, 0);
+            if (!ds || !mem_eq(ds, want_dev, 2U)) now = 0;
+        }
+        if (now) { all_devs_ok = 1; break; }
+    }
+    if (!all_devs_ok) {
+        u8 *m2 = cp_dma_read_span(DESQ_VDF_MASTER_VA, 4U, 0, 0);
+        if (!m2 || !mem_eq(m2, want_master, 4U)) {
+            if (!desq_dma_write_data(DESQ_VDF_MASTER_VA, want_master, 4U)) goto rollback;
+        }
+        u8 dirty1 = 1U;
+        for (u32 d = 0; d < 3U; d++) {
+            u8 *ds = cp_dma_read_span(kDevBases[d] + DESQ_DEV_STATE_OFF, 2U, 0, 0);
+            if (!ds || !mem_eq(ds, want_dev, 2U)) {
+                if (!desq_dma_write_data(kDevBases[d] + DESQ_DEV_STATE_OFF, want_dev, 2U) ||
+                    !desq_dma_write_data(kDevBases[d] + DESQ_DEV_DIRTY_OFF, &dirty1, 1U)) goto rollback;
+            }
+        }
+    }
+
+    /* PASS 3: End-to-end readback verify */
+    for (u32 i = 0; i < 4U; i++) {
+        const u8 *tgt = (i < 2U) ? want_lcd : want_evf;
+        u8 *pr = cp_dma_read_span(kRectVas[i], 8U, 0, 0);
+        if (!pr || !mem_eq(pr, tgt, 8U)) goto rollback;
+    }
+    {
+        u8 *s2 = cp_dma_read_span(DESQ_DISP_SHADOW_VA, 16U, 0, 0);
+        if (!s2 || !mem_eq(s2, want_disp, 16U)) goto rollback;
+        u8 *m2 = cp_dma_read_span(DESQ_VDF_MASTER_VA, 4U, 0, 0);
+        if (!m2 || !mem_eq(m2, want_master, 4U)) goto rollback;
+        for (u32 d = 0; d < 3U; d++) {
+            u8 *ds = cp_dma_read_span(kDevBases[d] + DESQ_DEV_STATE_OFF, 2U, 0, 0);
+            if (!ds || !mem_eq(ds, want_dev, 2U)) goto rollback;
+        }
+    }
+    ok = 1;
+    goto out;
+
+rollback:
+    for (u32 i = 0; i < 4U; i++) {
+        if (t_rects[i]) (void)desq_dma_write_data(kRectVas[i], orig_rects[i], 8U);
+    }
+    if (t_disp) (void)desq_dma_write_data(DESQ_DISP_SHADOW_VA, orig_disp, 16U);
+    if (t_vdf) {
+        if (!desq_send_vdf_ipc(orig_master[0], orig_master[1], orig_master[2], orig_master[3])) {
+            (void)desq_dma_write_data(DESQ_VDF_MASTER_VA, orig_master, 4U);
+        }
+        u8 dirty1 = 1U;
+        for (u32 d = 0; d < 3U; d++) {
+            (void)desq_dma_write_data(kDevBases[d] + DESQ_DEV_STATE_OFF, orig_dev[d], 2U);
+            (void)desq_dma_write_data(kDevBases[d] + DESQ_DEV_DIRTY_OFF, &dirty1, 1U);
+        }
+    }
+
+out:
+    cp_session_close(&s);
+    cp_unlock();
+    return ok;
+}
+
 /* Exported symbols (NEVER referenced internally -> 0 R_AARCH64_GLOB_DAT!) */
 __attribute__((visibility("default"))) int a6700_get_look_pack(void) {
     return get_look_pack_impl();
 }
 __attribute__((visibility("default"))) int a6700_apply_look_pack(int mode) {
     return apply_look_pack_impl(mode);
+}
+__attribute__((visibility("default"))) int a6700_get_desq_on(void) {
+    return get_desq_on_impl();
+}
+__attribute__((visibility("default"))) int a6700_apply_desq(int enable) {
+    return apply_desq_impl(enable);
 }
 
 /* ---- Stage 1: Relocate self to volatile RAM /tmp_wbshd & pin globally ---- */
@@ -792,6 +1022,7 @@ __attribute__((visibility("default"))) void _init(void) {
         return;
     }
     int guards_ok = verify_cp_code_guards();
+    int desq_cp_ok = guards_ok ? desq_verify_cp_guards() : 0;
     cp_session_close(&s);
     if (!guards_ok) {
         out_s("RESULT=ABORT_IDENTITY reason=cp_page_mismatch\n");
@@ -799,12 +1030,44 @@ __attribute__((visibility("default"))) void _init(void) {
         return;
     }
 
+    /* Verify appFw.so 4 x 4 KB in-RAM VDF IPC pages + 4 prologues for Option A De-Squeeze */
+    int desq_af_ok = 1;
+    for (u32 i = 0; i < DESQ_AF_PAGE_COUNT && desq_af_ok; i++) {
+        u64 va = find_mapped_slice("/appFw.so", DESQ_AF_PAGES[i].file_off, CP_PAGE, 5u, 0, 0);
+        u8 dig[32];
+        if (!va || (sha_buf((const u8 *)va, CP_PAGE, dig), !mem_eq(dig, DESQ_AF_PAGES[i].sha256, 32U)))
+            desq_af_ok = 0;
+    }
+    if (desq_af_ok) {
+        u64 a_ctor = find_mapped_slice("/appFw.so", DESQ_AF_MBX_CTOR_OFF, 8, 5u, 0, 0);
+        u64 a_dtor = find_mapped_slice("/appFw.so", DESQ_AF_MBX_DTOR_OFF, 8, 5u, 0, 0);
+        u64 a_send = find_mapped_slice("/appFw.so", DESQ_AF_VDF_SEND_OFF, 8, 5u, 0, 0);
+        u64 a_recv = find_mapped_slice("/appFw.so", DESQ_AF_VDF_RECV_OFF, 8, 5u, 0, 0);
+        if (a_ctor && a_dtor && a_send && a_recv &&
+            mem_eq((const u8 *)a_ctor, DESQ_AF_PROL_MBX_CTOR, 8) &&
+            mem_eq((const u8 *)a_dtor, DESQ_AF_PROL_MBX_DTOR, 8) &&
+            mem_eq((const u8 *)a_send, DESQ_AF_PROL_VDF_SEND, 8) &&
+            mem_eq((const u8 *)a_recv, DESQ_AF_PROL_VDF_RECV, 8)) {
+            g_mbx_ctor = (fn_mbx_ctor_t)a_ctor;
+            g_mbx_dtor = (fn_mbx_dtor_t)a_dtor;
+            g_vdf_send = (fn_vdf_send_t)a_send;
+            g_vdf_recv = (fn_vdf_recv_t)a_recv;
+        } else {
+            desq_af_ok = 0;
+        }
+    }
+    if (desq_cp_ok && desq_af_ok) {
+        __atomic_store_n(&g_desq_ready, 1, __ATOMIC_RELEASE);
+    }
+
     __atomic_store_n(&g_ready, 1, __ATOMIC_RELEASE);
     /* Always initialize cleanly to standard Sony Stock (0) on fresh inject so any
      * Fuji/FX2 pmap persisted by Sony into /setting/BACKUP on a prior shutdown is
-     * cleared back to Stock; the user switches to FX2 or Fujifilm from the menu. */
+     * cleared back to Stock; the user switches to FX2 or Fujifilm from the menu.
+     * De-Squeeze always starts OFF until toggled ON in Red -> Shooting Display. */
     int cur = apply_look_pack_impl(0) ? 0 : get_look_pack_impl();
-    out_s("CURRENT_PACK="); out_u64((u64)(cur >= 0 ? cur : 9)); out_s(" (0=Stock 1=FX2 2=Fuji8Sim)\n");
+    out_s("CURRENT_PACK="); out_u64((u64)(cur >= 0 ? cur : 9)); out_s(" (0=Stock 1=FX2 2=Fuji8Sim)");
+    out_s(" DESQ_READY="); out_u64((u64)(desq_cp_ok && desq_af_ok)); out_s("\n");
     out_s("RESULT=APPLY_OK feature=looks_pack_ram_v2 packs=Stock,FX2_FL23,Fuji8Sim_LmatV4\n");
     flush_result();
 }
