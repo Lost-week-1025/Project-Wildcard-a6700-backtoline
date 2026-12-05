@@ -36,7 +36,7 @@ echo   1. Freshly turn camera ON (after power-off or 10s battery pull).
 echo   2. Leave the mode dial on PHOTO / STILLS (not Movie).
 echo   3. Connect USB cable in Mass Storage (MSC) mode.
 echo.
-echo   [Enter]  Load Project Wildcard a6700 (Wildcard + Creative Looks menus)
+echo   [Enter]  Load Project Wildcard a6700 (Wild Shooting / Looks / Setup)
 echo   [S]      System ^& USB status check (Doctor -- zero USB writes)
 echo   [C]      Clean leftover camera temp files (/tmp/jiritsu)
 echo   [R]      Restore Creative Looks to 100%% factory stock
@@ -61,7 +61,7 @@ exit /b 1
 
 :DO_WILDCARD
 echo.
-echo Loading Project Wildcard a6700 (Creative Looks Pack + Native Menus)...
+echo Loading Project Wildcard a6700 (Wild Looks Pack + Native Menus)...
 echo.
 "%PY%" -I -B "%RUNNER%" --wildcard
 set "RC=%ERRORLEVEL%"
@@ -71,14 +71,14 @@ if "%RC%"=="0" (
   echo   DONE! You can unplug USB now.
   echo.
   echo   Your native in-camera menus are live in RAM:
-  echo     1. Setup -^> Operation Customize -^> Wildcard
-  echo        ^(4K Open Gate 3:2 ^| 3:2 Playback Fix ^| SD Speed Bypass
-  echo         ^| Power-Off Shutter ^| Cine EI / Quick^)
-  echo     2. Exposure/Color -^> Color/Tone -^> Creative Looks
-  echo        ^(Starts on Sony Stock; live switch to FX2 FL2/FL3 or
-  echo         Fujifilm 8-Sim with built-in Rec WB notes^)
-  echo     3. Shooting -^> Shooting Mode -^> De-Squeeze Display
-  echo        ^(Hardware 1.3x anamorphic de-squeeze 2.31:1; OFF by default^)
+  echo     1. Shooting -^> Shooting Mode -^> Wild Shooting
+  echo        ^(4K Open Gate 3:2 ^| 3:2 Playback Fix ^| De-Squeeze 1.3x
+  echo         ^| Cine EI / Quick^)
+  echo     2. Exposure/Color -^> Color/Tone -^> Wild Looks
+  echo        ^(Starts on Stock; live switch to FL2 / FL3, Fujifilm,
+  echo         or Leica with built-in Rec WB notes^)
+  echo     3. Setup -^> Operation Customize -^> Wild Setup
+  echo        ^(SD Speed Bypass ^| Power-Off Shutter ^| 5GHz Wi-Fi^)
   echo ============================================================
 ) else (
   echo ============================================================

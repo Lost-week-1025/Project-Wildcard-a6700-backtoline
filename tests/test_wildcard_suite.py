@@ -111,14 +111,48 @@ class ZeroFlashAndPayloadTests(unittest.TestCase):
         self.assertIn("a6700_desq_ram.so", names)
         self.assertIn("a6700_desq_off_ram.so", names)
 
-    def test_desqueeze_and_fuji_wb_notes_embedded(self):
+    def test_wild_trilogy_5ghz_leica_and_wb_notes_embedded(self):
         menu_bin = (REPO_ROOT / "payloads" / "a6700_og_menu_ram.so").read_bytes()
         looks_bin = (REPO_ROOT / "payloads" / "a6700_looks_pack_ram.so").read_bytes()
-        self.assertIn(b"De-Squeeze Display", menu_bin)
-        self.assertIn(b"De-Squeeze (1.3x)", menu_bin)
-        self.assertEqual(menu_bin.count(b"Rec WB:"), 8)
-        self.assertIn(b"a6700_apply_desq", looks_bin)
-        self.assertIn(b"a6700_get_desq_on", looks_bin)
+        for needle in (
+            b"Wild Shooting",
+            b"Wild Looks",
+            b"Wild Setup",
+            b"4K Open Gate (3:2)",
+            b"3:2 Playback Fix",
+            b"De-Squeeze (1.3x)",
+            b"Cine EI / Quick",
+            b"SD Speed Bypass",
+            b"Power-Off Shutter",
+            b"5GHz Wi-Fi",
+            b"/libWlanResource.so",
+            b"/libNetService.so",
+            b"wifi5g=",
+        ):
+            self.assertIn(needle, menu_bin, f"Missing {needle!r} in a6700_og_menu_ram.so")
+        self.assertNotIn(b"FTP Transfer", menu_bin)
+
+        for needle in (
+            b"Stock\x00",
+            b"FL2 / FL3\x00",
+            b"Fujifilm\x00",
+            b"Leica\x00",
+            b"Leica Classic\x00",
+            b"Leica Contemporary\x00",
+            b"Leica Eternal\x00",
+            b"Leica M9 CCD\x00",
+            b"Leica Chrome\x00",
+            b"Leica Brass\x00",
+            b"Leica Teal\x00",
+            b"Leica Mono HC\x00",
+            b"a6700_apply_desq",
+            b"a6700_get_desq_on",
+            b"a6700_get_look_str",
+        ):
+            self.assertIn(needle, looks_bin, f"Missing {needle!r} in a6700_looks_pack_ram.so")
+        self.assertEqual(looks_bin.count(b"Rec WB:"), 16)
+        for banned in (b"FX2 (FL2 / FL3)", b"Fujifilm 8-Sim", b"Leica 8-Sim", b"Fuji Slide (ST/PT)"):
+            self.assertNotIn(banned, looks_bin, f"Unexpected legacy string {banned!r} in a6700_looks_pack_ram.so")
 
     def test_android_bundled_payloads_match_root(self):
         android_assets = REPO_ROOT / "android" / "app" / "src" / "main" / "assets" / "payloads"

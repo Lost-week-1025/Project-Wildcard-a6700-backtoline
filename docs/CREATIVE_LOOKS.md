@@ -1,8 +1,8 @@
-# Creative Looks & Hardware Fujifilm 8-Sim Guide
+# Wild Looks Guide (FL2 / FL3, Fujifilm & Leica)
 
-Project Wildcard installs a live hardware ISP **Creative Looks** switcher under **`Exposure/Color → Color/Tone → Creative Looks`**.
+Project Wildcard installs a live hardware ISP **Wild Looks** switcher under **`Exposure/Color → Color/Tone → Wild Looks`**.
 
-Every fresh load starts cleanly on **Sony Stock** — you can switch between all three packs live in camera RAM with **zero reboot**, running natively inside Sony's BIONZ XR hardware pipeline across **Stills, 4K Video, 3:2 Open Gate, and EVF/LCD**.
+Every fresh load starts cleanly on **Stock** — you can switch between all four packs (**Stock**, **FL2 / FL3**, **Fujifilm**, and **Leica**) live in camera RAM with **zero reboot**, running natively inside Sony's BIONZ XR hardware pipeline across **Stills, 4K Video, 3:2 Open Gate, and EVF/LCD**.
 
 ![Project Wildcard a6700 Hardware BIONZ XR Creative Looks Comparison](../assets/wildcard_creative_looks_showcase.png)
 
@@ -10,26 +10,26 @@ Every fresh load starts cleanly on **Sony Stock** — you can switch between all
 
 ## Live Pack Slot Map
 
-When you switch packs, Sony's native `Creative Look` menu, `Fn` tile, headers, and help text automatically rename to show the active simulation name. *(The tiny bitmap badge like `[ST]` or `[FL]` is a fixed ROM icon, while all menu labels and descriptions update dynamically.)*
+When you switch packs, Sony's native `Creative Look` menu, `Fn` tile, headers, and help text automatically rename to show the active look name. *(The tiny bitmap badge like `[ST]` or `[FL]` is a fixed ROM icon, while all menu labels and descriptions update dynamically.)*
 
-| Sony Slot | **Stock** *(Default)* | **FX2 (FL2 / FL3)** | **Fujifilm 8-Sim** *(v4.1 Lmat-Calibrated)* | Character & Best Use |
+| Sony Slot | **Stock** *(Default)* | **FL2 / FL3** | **Fujifilm** | **Leica** |
 |---|---|---|---|---|
-| `ST` | Standard | Standard *(stock)* | **Provia** | Balanced everyday film: natural skin tones, gentle sky blues, faithful color |
-| `PT` | Portrait | Portrait *(stock)* | **Astia** | Soft-contrast portrait film: smooth skin roll-off, luminous warm highlights |
-| `VV` | Vivid | Vivid *(stock)* | **Velvia** | High-impact slide film: deep punchy greens, cobalt skies, rich reds for landscapes |
-| `VV2` | Vivid 2 | Vivid 2 *(stock)* | **Classic Neg.** | Nostalgic street film: amber/warm skin highlights, cool teal shadows, crisp contrast |
-| `FL` | Film | Film *(stock)* | **Classic Chrome** | Documentary favorite: muted saturation, cyan-leaning skies, restrained reds |
-| `IN` | Instant | **FL2 (Film 2)** | **Pro Neg. Hi** | Studio & lifestyle portrait: clean sculpted shadows, accurate skin tones |
-| `SH` | Soft Highkey | **FL3 (Film 3)** | **Eterna** | Cinema film stock: low-contrast soft highlights, subtle desaturated shadow roll-off |
-| `BW` | Black & White | B&W *(stock)* | **Acros** | Fine monochrome: rich micro-contrast with full 10-bit highlight latitude |
-| `NT` | Neutral *(stock)* | Neutral *(stock)* | Neutral *(100% stock)* | Always kept 100% stock for clean reference |
-| `SE` | Sepia *(stock)* | Sepia *(stock)* | Sepia *(100% stock)* | Always kept 100% stock |
+| `ST` | Standard | Standard *(stock)* | **Provia** | **Leica Classic** |
+| `PT` | Portrait | Portrait *(stock)* | **Astia** | **Leica Contemporary** |
+| `VV` | Vivid | Vivid *(stock)* | **Velvia** | **Leica Eternal** |
+| `VV2` | Vivid 2 | Vivid 2 *(stock)* | **Classic Neg.** | **Leica M9 CCD** |
+| `FL` | Film | Film *(stock)* | **Classic Chrome** | **Leica Chrome** |
+| `IN` | Instant | **FL2 (Film 2)** | **Pro Neg. Hi** | **Leica Brass** |
+| `SH` | Soft Highkey | **FL3 (Film 3)** | **Eterna** | **Leica Teal** |
+| `BW` | Black & White | B&W *(stock)* | **Acros** | **Leica Mono HC** |
+| `NT` | Neutral *(stock)* | Neutral *(stock)* | Neutral *(100% stock)* | Neutral *(100% stock)* |
+| `SE` | Sepia *(stock)* | Sepia *(stock)* | Sepia *(100% stock)* | Sepia *(100% stock)* |
 
 ---
 
-## Recommended White Balance (WB), Kelvin & Shift Guide (Fujifilm 8-Sim)
+## Recommended White Balance (WB), Kelvin & Shift Guide (Fujifilm)
 
-> **Built right into your camera:** When the **Fujifilm 8-Sim** pack is active, highlight any Fuji film inside **`MENU → Exposure/Color → Color/Tone → Creative Look`** and press the **`?` / Trash (Help)** button to view its built-in two-line **`Rec WB:`** Kelvin & A–B / G–M shift guide right on your a6700 screen!
+> **Built right into your camera:** When **Fujifilm** or **Leica** is active, highlight any look inside **`MENU → Exposure/Color → Color/Tone → Creative Look`** and press the **`?` / Trash (Help)** button to view its built-in **`Rec WB:`** Kelvin & A–B / G–M shift guide right on your a6700 screen!
 
 **How White Balance & Kelvin work on Sony:**
 - Real Fujifilm cameras do **not** automatically change White Balance when you scroll through base Film Simulations — those famous warm/amber WB shifts come from **custom Fujifilm "recipes"** dialed in on top.
@@ -52,6 +52,21 @@ When you switch packs, Sony's native `Creative Look` menu, `Fn` tile, headers, a
 
 ---
 
+## Recommended White Balance (WB), Kelvin & Shift Guide (Leica)
+
+| Slot | Leica Look | Character & Best Use | Recommended WB & Sony A–B / G–M Shift |
+|---|---|---|---|
+| `ST` | **Leica Classic** | Deep blacks, warm reds & muted greens | `AWB (Ambience)` or **`5600K`**, shift **`A1, M0.25`** |
+| `PT` | **Leica Contemporary** | Open shadows, rosy portrait skin | `AWB (Standard)` or **`5400K`**, shift **`A0.5, M0.5`** |
+| `VV` | **Leica Eternal** | High contrast, crimson & deep blues | `AWB (Standard)` or **`5400K`**, shift **`0, M1`** |
+| `VV2` | **Leica M9 CCD** | Fiery reds, rosy skin & cobalt skies | `AWB (White Priority)` or **`5300K`**, shift **`0, M0.5`** |
+| `FL` | **Leica Chrome** | Muted documentary, cool neutral roll-off | `AWB (Standard)` or **`5200K`**, shift **`0, 0`** *(or **`B0.5`**)* |
+| `IN` | **Leica Brass** | Golden-hour warmth, amber & muted blues | **`5800K–6500K`** *(or `AWB Ambience`)*, shift **`A2–A3`** |
+| `SH` | **Leica Teal** | Cool teal shadows/skies, warm copper skin | **`4600K–5200K`**, shift **`B1.5–B2, G0.5`** |
+| `BW` | **Leica Mono HC** | Dramatic B&W, deep blacks & sharp bite | `AWB (Standard)` *(or **`A2`** for yellow filter)* |
+
+---
+
 ## How the BIONZ XR Hardware Pipeline Works (`v4.1`)
 
 Unlike LUT overlays or post-production filters, Project Wildcard updates the coprocessor's real-time hardware ISP color tables in volatile CP RAM:
@@ -66,5 +81,5 @@ Unlike LUT overlays or post-production filters, Project Wildcard updates the cop
 ---
 
 ## Returning Creative Looks to 100% Factory Stock
-- **On-camera:** Open **`Exposure/Color → Color/Tone → Creative Looks`** → select **`Stock`**, then power the camera OFF normally once.
+- **On-camera:** Open **`Exposure/Color → Color/Tone → Wild Looks`** → select **`Stock`**, then power the camera OFF normally once.
 - **Via USB loader:** Pick **`[R] Restore Creative Looks to 100% factory stock`** on Windows/macOS, or tap **Restore Stock Looks** in the Android app, then power the camera OFF normally once before pulling the battery.

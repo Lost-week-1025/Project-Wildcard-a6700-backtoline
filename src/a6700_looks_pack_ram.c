@@ -26,7 +26,7 @@
  *   4. Cold boot (10-second battery pull) wipes all RAM -> 100% untouched factory stock.
  */
 #include "a6700_fl23_spec.h"
-#include "a6700_fuji_spec.h"
+#include "a6700_looks_compact_spec.h"
 #include "a6700_desq_spec.h"
 
 /* ---- Exact 7-syscall surface (ZERO mprotect, ZERO pwrite64, ZERO flash) -- */
@@ -462,7 +462,100 @@ static int verify_cp_code_guards(void) {
     return 1;
 }
 
-/* ---- Core Look Pack Prober & Live Switcher (0=Stock, 1=FX2, 2=Fuji 8-Sim) - */
+/* ---- Compact Runtime Decoders (.bss buffers -> 0 bytes in .so!) ---------- */
+static u8  g_gamma_pack_buf[FUJI_GAMMA_CAVE_LEN] __attribute__((aligned(4)));
+static u8  g_u01_pack_buf[FUJI_U01_SLOTS_LEN];
+static i16 g_stock_u0d[5][288];
+static i16 g_u0d_slot_buf[288];
+
+static void decode_gamma_curve_u32(const struct gamma_delta16 *src, u32 out[144]) {
+    u32 acc = (u32)src->c0;
+    out[0] = acc;
+    for (u32 k = 1U; k <= 120U; k++) {
+        acc += (u32)src->d[k - 1U];
+        out[k] = acc;
+    }
+    for (u32 k = 121U; k <= 128U; k++) out[k] = acc;
+    out[129] = 0x02010000U;
+    out[130] = 0x04050403U;
+    out[131] = 0x03040403U;
+    out[132] = 0U;
+    out[133] = 0U;
+    out[134] = ((u32)src->tag134 << 24) | 0x00010010U;
+    out[135] = (u32)src->val135;
+    out[136] = acc;
+    for (u32 k = 137U; k <= 142U; k++) out[k] = 0U;
+    out[143] = 2U;
+}
+
+static void decode_gamma_pack(const struct gamma_delta16 src[24]) {
+    for (u32 idx = 0; idx < 24U; idx++) {
+        decode_gamma_curve_u32(&src[idx], (u32 *)(g_gamma_pack_buf + idx * 576U));
+    }
+}
+
+static void expand_u01_pack(const u8 src[7][48]) {
+    for (u32 s = 0; s < 7U; s++) {
+        u8 *dst = g_u01_pack_buf + s * 64U;
+        for (u32 i = 0; i < 48U; i++) dst[i] = src[s][i];
+        for (u32 i = 48U; i < 64U; i++) dst[i] = 0U;
+    }
+}
+
+static int load_stock_u0d_5(void) {
+    for (u32 k = 0; k < 5U; k++) {
+        u32 va = STOCK_U0D_BASE_VA + (u32)STOCK_U0D_SLOT_IDX[k] * FUJI_U0D_SLOT_STRIDE;
+        u8 *p = cp_dma_read_span(va, FUJI_U0D_ACTIVE_LEN, 0, 0);
+        if (!p) return 0;
+        u8 *dst = (u8 *)g_stock_u0d[k];
+        for (u32 i = 0; i < FUJI_U0D_ACTIVE_LEN; i++) dst[i] = p[i];
+    }
+    u8 dig[32];
+    sha_buf((const u8 *)g_stock_u0d, sizeof(g_stock_u0d), dig);
+    return mem_eq(dig, STOCK_U0D_5SLOTS_SHA256, 32U);
+}
+
+static i32 round_div_q14(i32 v) {
+    return (v >= 0) ? ((v + 8192) >> 14) : -(((-v) + 8192) >> 14);
+}
+
+static void build_u0d_slot_q14(const struct u0d_q14_spec *sp, i16 out[288]) {
+    const i16 *a0 = g_stock_u0d[sp->s0];
+    const i16 *a1 = g_stock_u0d[sp->s1];
+    const i32 w0 = (i32)sp->w0;
+    const i32 w1 = 16384 - w0;
+    for (u32 sec = 0; sec < 48U; sec++) {
+        u32 base = sec * 6U;
+        i32 c[6];
+        for (u32 j = 0; j < 6U; j++) {
+            c[j] = round_div_q14(w0 * (i32)a0[base + j] + w1 * (i32)a1[base + j]);
+        }
+        i32 m00 = 1024 + c[0] + c[1], m01 = -c[0], m02 = -c[1];
+        i32 m10 = -c[2], m11 = 1024 + c[2] + c[3], m12 = -c[3];
+        i32 m20 = -c[4], m21 = -c[5], m22 = 1024 + c[4] + c[5];
+
+        i32 p01 = (i32)sp->t[0][0] * m01 + (i32)sp->t[0][1] * m11 + (i32)sp->t[0][2] * m21;
+        i32 p02 = (i32)sp->t[0][0] * m02 + (i32)sp->t[0][1] * m12 + (i32)sp->t[0][2] * m22;
+        i32 p10 = (i32)sp->t[1][0] * m00 + (i32)sp->t[1][1] * m10 + (i32)sp->t[1][2] * m20;
+        i32 p12 = (i32)sp->t[1][0] * m02 + (i32)sp->t[1][1] * m12 + (i32)sp->t[1][2] * m22;
+        i32 p20 = (i32)sp->t[2][0] * m00 + (i32)sp->t[2][1] * m10 + (i32)sp->t[2][2] * m20;
+        i32 p21 = (i32)sp->t[2][0] * m01 + (i32)sp->t[2][1] * m11 + (i32)sp->t[2][2] * m21;
+
+        i32 raw6[6] = {
+            round_div_q14(-p01), round_div_q14(-p02),
+            round_div_q14(-p10), round_div_q14(-p12),
+            round_div_q14(-p20), round_div_q14(-p21),
+        };
+        for (u32 col = 0; col < 6U; col++) {
+            i32 v = raw6[col];
+            if (v < (i32)U0D_COL_LO[col]) v = (i32)U0D_COL_LO[col];
+            if (v > (i32)U0D_COL_HI[col]) v = (i32)U0D_COL_HI[col];
+            out[base + col] = (i16)v;
+        }
+    }
+}
+
+/* ---- Core Look Pack Prober & Live Switcher (0=Stock, 1=FX2, 2=Fuji, 3=Leica) */
 static int apply_look_pack_impl(int mode);
 
 static int set_stock_pointers_and_pmaps(void) {
@@ -494,8 +587,8 @@ static int get_look_pack_impl(void) {
         int pm_mode = -1;
         u8 *pm = cp_dma_read_span(FUJI_U01_PMAP_BASE_VA, FUJI_PMAP_SPAN_LEN, 0, 0);
         if (pm) {
-            if (pmap14_eq(pm, FUJI_PMAP14_NEW))               pm_mode = 2;
-            else if (pmap14_eq(pm, LEGACY_FUJI4_U01_PMAP14))  pm_mode = 3; /* legacy 4-Sim -> upgrade to 8-Sim! */
+            if (pmap14_eq(pm, FUJI_PMAP14_NEW))               pm_mode = 2; /* 8-Sim (Fuji 2 or Leica 3) */
+            else if (pmap14_eq(pm, LEGACY_FUJI4_U01_PMAP14))  pm_mode = 4; /* legacy 4-Sim -> upgrade to Fuji 8-Sim */
             else if (pmap14_eq(pm, FUJI_PMAP14_FL23))         pm_mode = 1;
             else if (pmap14_eq(pm, FUJI_PMAP14_STOCK))        pm_mode = 0;
         }
@@ -509,14 +602,28 @@ static int get_look_pack_impl(void) {
             if (d39 && mem_eq(d39, FL23_DESCS[0].target, 28U)) res = 1;
             else need_heal = 1;
         } else if (pm_mode == 2) {
+            /* Distinguish Pack 2 (Fuji) vs Pack 3 (Leica) via persistent WBI U01 slot 22! */
+            int want_pack = 2;
+            u8 *u22 = cp_dma_read_span(FUJI_U01_SLOTS_VA, 48U, 0, 0);
+            if (u22 && mem_eq(u22, LEICA_U01_48[0], 48U)) want_pack = 3;
+
             u8 *d39 = cp_dma_read_span(FUJI_DESCS[2].cp_va, 28U, 0, 0);
             int d_ok = (d39 != 0) && mem_eq(d39, FUJI_DESCS[2].target, 28U);
             u8 *d4  = d_ok ? cp_dma_read_span(FUJI_DESCS[10].cp_va, 28U, 0, 0) : 0;
             int a_ok = (d4 != 0) && mem_eq(d4, FUJI_DESCS[10].target, 28U);
             u8 *m0  = a_ok ? cp_dma_read_span(FUJI_MODES[0].cp_va, 8U, 0, 0) : 0;
-            if (a_ok && m0 && mem_eq(m0, FUJI_MODES[0].target, 8U)) res = 2;
-            else need_heal = 2;
-        } else if (pm_mode == 3) {
+            int m_ok = (m0 != 0) && mem_eq(m0, FUJI_MODES[0].target, 8U);
+            /* Also spot-check decoded Still Main curve 1 (c[0..15]) so gamma cave matches want_pack */
+            int g_ok = 0;
+            if (m_ok) {
+                u32 exp_c1[144];
+                decode_gamma_curve_u32((want_pack == 3) ? &LEICA_GAMMA_D16[1] : &FUJI_GAMMA_D16[1], exp_c1);
+                u8 *gc1 = cp_dma_read_span(FUJI_GAMMA_CAVE_VA + 576U, 64U, 0, 0);
+                g_ok = (gc1 != 0) && mem_eq(gc1, (const u8 *)exp_c1, 64U);
+            }
+            if (g_ok) res = want_pack;
+            else need_heal = want_pack;
+        } else if (pm_mode == 4) {
             need_heal = 2;
         }
         cp_session_close(&s);
@@ -533,7 +640,7 @@ static int get_look_pack_impl(void) {
 
 static int apply_look_pack_impl(int mode) {
     if (!__atomic_load_n(&g_ready, __ATOMIC_ACQUIRE)) return 0;
-    if (mode < 0 || mode > 2) return 0;
+    if (mode < 0 || mode > 3) return 0;
     cp_lock();
     struct cp_session s;
     int ok = 0;
@@ -554,6 +661,9 @@ static int apply_look_pack_impl(int mode) {
                     pmap14_eq(m2, FUJI_PMAP14_NEW)   || pmap14_eq(m2, LEGACY_FUJI4_U0D_PMAP14);
         if (!m2_ok) goto out;
     }
+
+    /* For 8-Sim packs (2=Fuji, 3=Leica): pre-read & SHA-256 verify factory-stock U0D BEFORE touching CP! */
+    if ((mode == 2 || mode == 3) && !load_stock_u0d_5()) goto out;
 
     /* Step 1: Always park mode-table, descriptors, & sparse pmaps on Stock BEFORE rewriting slots 22..29! */
     if (!set_stock_pointers_and_pmaps()) goto out;
@@ -613,21 +723,26 @@ static int apply_look_pack_impl(int mode) {
         }
         ok = 1;
     } else {
-        /* 2 = Fujifilm 8-Sim (ST=Provia, PT=Astia, VV=Velvia, VV2=C.Neg, FL=C.Chrome, IN=ProNegHi, SH=Eterna, BW=Acros) */
+        /* 2 = Fujifilm 8-Sim | 3 = Leica 8-Sim (clean hook-free slots, 0 PP slots, NT & SE 100% stock!) */
+        int is_leica = (mode == 3);
+        decode_gamma_pack(is_leica ? LEICA_GAMMA_D16 : FUJI_GAMMA_D16);
+        expand_u01_pack(is_leica ? LEICA_U01_48 : FUJI_U01_48);
+        const struct u0d_q14_spec *u0d_specs = is_leica ? LEICA_U0D_Q14 : FUJI_U0D_Q14;
+
         if (!cp_dma_write_chunked(FL23_GAMMA_CAVE_VA, 0, FL23_GAMMA_CAVE_LEN)) goto out;
-        if (!cp_dma_write_chunked(FUJI_GAMMA_CAVE_VA, FUJI_GAMMA_CURVES, FUJI_GAMMA_CAVE_LEN)) goto out;
-        /* Write 8 unused aux descriptors WHILE 0x00DE08CC still points to Stock! */
+        if (!cp_dma_write_chunked(FUJI_GAMMA_CAVE_VA, g_gamma_pack_buf, FUJI_GAMMA_CAVE_LEN)) goto out;
+        /* Write 6 clean aux descriptors WHILE 0x00DE08CC still points to Stock! */
         for (u32 i = 0; i < FUJI_AUX_DESC_COUNT; i++) {
             if (!cp_dma_write_contig(FUJI_AUX_DESCS[i].cp_va, FUJI_AUX_DESCS[i].target, 28U)) goto out;
         }
         /* Write Chroma slots 22..28 + zero scrub slot 29 */
-        if (!cp_dma_write_contig(FUJI_U01_SLOTS_VA, FUJI_U01_SLOTS_NEW, FUJI_U01_SLOTS_LEN)) goto out;
+        if (!cp_dma_write_contig(FUJI_U01_SLOTS_VA, g_u01_pack_buf, FUJI_U01_SLOTS_LEN)) goto out;
         if (!cp_dma_write_contig(FUJI_U01_SLOTS_VA + FUJI_U01_SLOTS_LEN, g_zeros, FUJI_U01_SCRUB_LEN - FUJI_U01_SLOTS_LEN)) goto out;
-        /* Write Matrix slots 22..28 + zero scrub slot 29 */
+        /* Compute Q14 Lmat Matrix slots 22..28 + zero scrub slot 29 */
         for (u32 sl = 0; sl < FUJI_U0D_SLOT_COUNT; sl++) {
             u32 sva = FUJI_U0D_SLOTS_VA + sl * FUJI_U0D_SLOT_STRIDE;
-            const u8 *act = FUJI_U0D_ACTIVE_NEW + sl * FUJI_U0D_ACTIVE_LEN;
-            if (!cp_dma_write_contig(sva, act, FUJI_U0D_ACTIVE_LEN) ||
+            build_u0d_slot_q14(&u0d_specs[sl], g_u0d_slot_buf);
+            if (!cp_dma_write_contig(sva, (const u8 *)g_u0d_slot_buf, FUJI_U0D_ACTIVE_LEN) ||
                 !cp_dma_write_contig(sva + FUJI_U0D_ACTIVE_LEN, g_zeros, FUJI_U0D_SLOT_STRIDE - FUJI_U0D_ACTIVE_LEN)) {
                 goto out;
             }
@@ -654,7 +769,7 @@ static int apply_look_pack_impl(int mode) {
             (void)set_stock_pointers_and_pmaps();
             goto out;
         }
-        /* Verify Fujifilm 8-Sim readback (checked separately: single DMA bounce buf!) */
+        /* Verify 8-Sim readback (checked separately: single DMA bounce buf!) */
         if (!cp_dma_eq_pmap14(FUJI_U01_PMAP_BASE_VA, FUJI_PMAP14_NEW) ||
             !cp_dma_eq_pmap14(FUJI_U0D_PMAP_BASE_VA, FUJI_PMAP14_NEW)) {
             (void)set_stock_pointers_and_pmaps();
@@ -890,12 +1005,118 @@ out:
     return ok;
 }
 
+/* ---- Offloaded Wild Looks UI & Creative Look String Table (0 GLOB_DAT) --- */
+static const char *get_look_str_impl(int lp, u32 rid) {
+    /* 1. Wild Looks virtual menu RIDs (0x02FFFF30..0x02FFFFC3) */
+    switch (rid) {
+        /* Left-column label (single clean Creative Look Pack row — zero clutter!) */
+        case 0x02FFFF30U: return "Creative Look Pack";
+
+        /* Right-column value (short pack badge) */
+        case 0x02FFFF90U:
+            if (lp == 0) return "Stock";
+            if (lp == 1) return "FL2 / FL3";
+            if (lp == 2) return "Fujifilm";
+            if (lp == 3) return "Leica";
+            return "N/A";
+
+        /* Wild Looks ? help description */
+        case 0x02FFFFB0U: return "Switch live between Stock, FL2/FL3, Fujifilm, and Leica looks (RAM-only).";
+
+        /* 0x2A7 4-way Creative Look Pack picker choices */
+        case 0x02FFFF70U: return "Stock";
+        case 0x02FFFF71U: return "FL2 / FL3";
+        case 0x02FFFF72U: return "Fujifilm";
+        case 0x02FFFF73U: return "Leica";
+
+        /* 0x2A7 4-way picker ? help text */
+        case 0x02FFFFC0U: return "Restores all Creative Looks and menu names to 100% Sony factory stock.";
+        case 0x02FFFFC1U: return "Replaces IN with FL2 and SH with FL3 (with live FL2/FL3 menu names).";
+        case 0x02FFFFC2U: return "Fujifilm film simulation looks (NT and SE stay Sony stock).";
+        case 0x02FFFFC3U: return "ST=Classic PT=Contemp VV=Eternal VV2=M9 CCD FL=Chrome IN=Brass SH=Teal BW=MonoHC (NT/SE stock).";
+
+        /* 2. Native Sony Creative Look RIDs (1=FX2, 2=Fujifilm 8-Sim, 3=Leica 8-Sim) */
+        /* ST -> Provia (2) | Leica Classic (3) */
+        case 0x021C658EU:
+        case 0x021C6FE8U:
+        case 0x021C71EBU: return (lp == 2) ? "Provia" : ((lp == 3) ? "Leica Classic" : 0);
+        case 0x021C61CEU: return (lp == 2)
+            ? "Provia: Balanced everyday slide film.\nRec WB: AWB Std or 5500K (Daylight), shift 0,0 (or A1 outdoors)."
+            : ((lp == 3) ? "Leica Classic: Deep blacks, warm reds & muted greens.\nRec WB: AWB Amb or 5600K, shift A1 M0.25." : 0);
+
+        /* PT -> Astia (2) | Leica Contemporary (3) */
+        case 0x021C6654U:
+        case 0x021C6F8BU: return (lp == 2) ? "Astia" : ((lp == 3) ? "Leica Contemp." : 0);
+        case 0x021C718EU: return (lp == 2) ? "Astia" : ((lp == 3) ? "Leica Contemporary" : 0);
+        case 0x0204E581U: return (lp == 2)
+            ? "Astia: Soft portrait slide film, smooth skin.\nRec WB: AWB Ambience or 5500-5800K, shift A1 (M0.5 opt)."
+            : ((lp == 3) ? "Leica Contemporary: Open shadows, rosy portrait skin.\nRec WB: AWB Std or 5400K, shift A0.5 M0.5." : 0);
+
+        /* VV -> Velvia (2) | Leica Eternal (3) */
+        case 0x021C687BU:
+        case 0x021C6F80U:
+        case 0x021C71BCU: return (lp == 2) ? "Velvia" : ((lp == 3) ? "Leica Eternal" : 0);
+        case 0x021C6190U: return (lp == 2)
+            ? "Velvia: Vivid landscape slide, rich greens/blues.\nRec WB: 5500K Daylight (6000K sunset), shift 0 or A1."
+            : ((lp == 3) ? "Leica Eternal: High contrast, crimson & deep blues.\nRec WB: AWB Std or 5400K, shift 0 M1 (cast)." : 0);
+
+        /* VV2 -> Classic Neg. (2) | Leica M9 CCD (3) */
+        case 0x021C689AU:
+        case 0x021C6F4DU:
+        case 0x021C70DDU: return (lp == 2) ? "Classic Neg." : ((lp == 3) ? "Leica M9 CCD" : 0);
+        case 0x021C6617U: return (lp == 2)
+            ? "Classic Neg.: Street film, teal shadows & warm skin.\nRec WB: 5500-5800K (or AWB Amb), shift A2 G1."
+            : ((lp == 3) ? "Leica M9 CCD: Fiery reds, rosy skin & cobalt skies.\nRec WB: AWB White or 5300K, shift 0 M0.5." : 0);
+
+        /* FL -> Classic Chrome (2) | Leica Chrome (3) */
+        case 0x021C6CC9U:
+        case 0x021C6FDAU:
+        case 0x021C725DU: return (lp == 2) ? "Classic Chrome" : ((lp == 3) ? "Leica Chrome" : 0);
+        case 0x021C6CA9U: return (lp == 2)
+            ? "Classic Chrome: Documentary film, muted tones.\nRec WB: 5500-5800K Daylight, shift A2-A3, G1."
+            : ((lp == 3) ? "Leica Chrome: Muted documentary, cool neutral roll-off.\nRec WB: AWB Std or 5200K, shift 0,0 (or B0.5)." : 0);
+
+        /* IN -> FL2 (1) | Pro Neg. Hi (2) | Leica Brass (3) */
+        case 0x021C6857U:
+        case 0x021C7092U: return (lp == 1) ? "FL2" : ((lp == 2) ? "Pro Neg. Hi" : ((lp == 3) ? "Leica Brass" : 0));
+        case 0x021C7129U: return (lp == 1) ? "FL2 (Film 2)" : ((lp == 2) ? "Pro Neg. Hi" : ((lp == 3) ? "Leica Brass" : 0));
+        case 0x021C626CU:
+            if (lp == 1) return "FL2 (Film 2): Nostalgic cinema film look with soft contrast and calm colors.";
+            if (lp == 2) return "Pro Neg. Hi: Studio portrait, clean skin tones.\nRec WB: AWB White or 5500K day / 3200K indoor, shift 0,0.";
+            if (lp == 3) return "Leica Brass: Golden-hour warmth, amber & muted blues.\nRec WB: 5800-6500K (or AWB Amb), shift A2-A3.";
+            return 0;
+
+        /* SH -> FL3 (1) | Eterna (2) | Leica Teal (3) */
+        case 0x021C6961U:
+        case 0x021C6F11U: return (lp == 1) ? "FL3" : ((lp == 2) ? "Eterna" : ((lp == 3) ? "Leica Teal" : 0));
+        case 0x021C70FBU: return (lp == 1) ? "FL3 (Film 3)" : ((lp == 2) ? "Eterna" : ((lp == 3) ? "Leica Teal" : 0));
+        case 0x021C6287U:
+            if (lp == 1) return "FL3 (Film 3): Clean cinema film look with gentle contrast and glossy tones.";
+            if (lp == 2) return "Eterna: Wide-latitude cinema film, soft highlights.\nRec WB: 5600K day / 3200K indoor, shift A1 G0.5.";
+            if (lp == 3) return "Leica Teal: Cool teal shadows/skies, warm copper skin.\nRec WB: 4600-5200K, shift B1.5-B2, G0.5.";
+            return 0;
+
+        /* BW -> Acros (2) | Leica Mono HC (3) */
+        case 0x021C65F8U:
+        case 0x021C6F63U:
+        case 0x021C71A2U: return (lp == 2) ? "Acros" : ((lp == 3) ? "Leica Mono HC" : 0);
+        case 0x0204E587U: return (lp == 2)
+            ? "Acros: Fine-art B&W, rich blacks & smooth tones.\nRec WB: AWB Std or 5500K (6500K / A4 = yellow filter)."
+            : ((lp == 3) ? "Leica Mono HC: Dramatic B&W, deep blacks & sharp bite.\nRec WB: AWB Std (or A2 for yellow filter)." : 0);
+
+        default: return 0;
+    }
+}
+
 /* Exported symbols (NEVER referenced internally -> 0 R_AARCH64_GLOB_DAT!) */
 __attribute__((visibility("default"))) int a6700_get_look_pack(void) {
     return get_look_pack_impl();
 }
 __attribute__((visibility("default"))) int a6700_apply_look_pack(int mode) {
     return apply_look_pack_impl(mode);
+}
+__attribute__((visibility("default"))) const char *a6700_get_look_str(int pack, u32 rid) {
+    return get_look_str_impl(pack, rid);
 }
 __attribute__((visibility("default"))) int a6700_get_desq_on(void) {
     return get_desq_on_impl();
@@ -981,7 +1202,7 @@ __attribute__((visibility("default"))) void _init(void) {
     }
 
     /* Stage 2: Pinned in volatile RAM! Lock libsencore + 3 CP pure-code pages */
-    out_s("A6700_LOOKS_PACK_RAM_V1 " FUJI_RAM_LABEL " self="); out_s(self_path); out_s("\n");
+    out_s("A6700_LOOKS_PACK_RAM_V1 " LOOKS_PACK_LABEL " self="); out_s(self_path); out_s("\n");
     int sencore_ok = 0;
     for (u32 i = 0; i < OG_ID_FILE_COUNT; i++) {
         const struct og_id_file *f = &OG_ID_FILES[i];
@@ -1066,8 +1287,8 @@ __attribute__((visibility("default"))) void _init(void) {
      * cleared back to Stock; the user switches to FX2 or Fujifilm from the menu.
      * De-Squeeze always starts OFF until toggled ON in Red -> Shooting Display. */
     int cur = apply_look_pack_impl(0) ? 0 : get_look_pack_impl();
-    out_s("CURRENT_PACK="); out_u64((u64)(cur >= 0 ? cur : 9)); out_s(" (0=Stock 1=FX2 2=Fuji8Sim)");
+    out_s("CURRENT_PACK="); out_u64((u64)(cur >= 0 ? cur : 9)); out_s(" (0=Stock 1=FX2 2=Fuji8Sim 3=Leica8Sim)");
     out_s(" DESQ_READY="); out_u64((u64)(desq_cp_ok && desq_af_ok)); out_s("\n");
-    out_s("RESULT=APPLY_OK feature=looks_pack_ram_v2 packs=Stock,FX2_FL23,Fuji8Sim_LmatV4\n");
+    out_s("RESULT=APPLY_OK feature=looks_pack_ram_v2 packs=Stock,FX2_FL23,Fuji8Sim_LmatV4,Leica8Sim\n");
     flush_result();
 }

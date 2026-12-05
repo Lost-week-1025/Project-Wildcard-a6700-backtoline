@@ -236,8 +236,8 @@ class MainActivity : AppCompatActivity() {
                 session.checkEmptyPreflight()
 
                 val steps = listOf(
-                    "Creative Looks Pack (Stock / FX2 / Fuji 8-Sim)" to looks,
-                    "Native Wildcard + Creative Looks Menus" to menus,
+                    "Wild Looks Pack (Stock / FL2-FL3 / Fujifilm / Leica)" to looks,
+                    "Native Wild Shooting + Wild Looks + Wild Setup Menus" to menus,
                 )
                 for ((idx, pair) in steps.withIndex()) {
                     val (title, payload) = pair
@@ -256,12 +256,12 @@ class MainActivity : AppCompatActivity() {
                 appendLog("\n==================================================")
                 appendLog("PROJECT WILDCARD a6700 IS LIVE IN CAMERA RAM!")
                 appendLog("You can unplug USB now. Open camera menus:")
-                appendLog("  1. Setup -> Operation Customize -> Wildcard")
-                appendLog("     (Open Gate 3:2 | 3:2 Playback | SD Bypass | Shutter | Cine EI)")
-                appendLog("  2. Exposure/Color -> Color/Tone -> Creative Looks")
-                appendLog("     (Stock | FX2 FL2/FL3 | Fujifilm 8-Sim + Rec WB notes)")
-                appendLog("  3. Shooting -> Shooting Mode -> De-Squeeze Display")
-                appendLog("     (Hardware 1.3x anamorphic de-squeeze 2.31:1; OFF by default)")
+                appendLog("  1. Shooting -> Shooting Mode -> Wild Shooting")
+                appendLog("     (4K Open Gate 3:2 | 3:2 Playback | De-Squeeze 1.3x | Cine EI)")
+                appendLog("  2. Exposure/Color -> Color/Tone -> Wild Looks")
+                appendLog("     (Stock | FL2 / FL3 | Fujifilm | Leica + Rec WB notes)")
+                appendLog("  3. Setup -> Operation Customize -> Wild Setup")
+                appendLog("     (SD Speed Bypass | Power-Off Shutter | 5GHz Wi-Fi)")
                 appendLog("==================================================")
             } catch (e: Exception) {
                 appendLog("[ERROR] ${e.message}")

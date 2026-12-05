@@ -16,13 +16,13 @@
 
 ![Sony a6700 3:2 Open Gate & Hardware BIONZ XR Creative Looks Demo](assets/wildcard_opengate_and_looks.gif)
 
-*Real straight-out-of-camera a6700 footage: 16:9 → **3:2 Open Gate (`3840 × 2560`, 10-bit 4:2:2)** followed by live **BIONZ XR Hardware Creative Looks** (Sony Stock, FX2 FL2/FL3, and Fujifilm 8-Sim v4.1 — zero LUTs, zero post-processing).*
+*Real straight-out-of-camera a6700 footage: 16:9 → **3:2 Open Gate (`3840 × 2560`, 10-bit 4:2:2)** followed by live **BIONZ XR Hardware Creative Looks** (Stock, FL2 / FL3, Fujifilm, and Leica — zero LUTs, zero post-processing).*
 
 </div>
 
 ---
 
-One 10-second USB plug-in from **Android (USB-OTG)**, **macOS**, or **Windows (Zero Zadig)** installs three native Sony menus directly into camera RAM — giving you instant on-camera toggles for **4K 3:2 Open Gate (`3840 × 2560`, 24p NTSC / 25p & 50p PAL)**, **independent 3:2 Playback Fix**, **SD Card Speed Bypass**, **Power-Off Shutter Curtain**, **FX30 Cine EI / Cine EI Quick**, **Hardware 1.3x Anamorphic De-Squeeze Display (`2.31:1` on LCD, EVF & HDMI + synced AF boxes)**, and a live **Creative Looks Pack Switcher** (**Sony Stock**, **FX2 FL2/FL3**, and **8 Hardware Fujifilm Film Simulations `v4.1`** with full live native Sony menu names and built-in **Recommended WB** on-camera notes).
+One 10-second USB plug-in from **Android (USB-OTG)**, **macOS**, or **Windows (Zero Zadig)** installs three native Sony menus directly into camera RAM (**Wild Shooting**, **Wild Looks**, and **Wild Setup**) — giving you instant on-camera toggles for **4K 3:2 Open Gate (`3840 × 2560`, 24p NTSC / 25p & 50p PAL)**, **independent 3:2 Playback Fix**, **Hardware 1.3x Anamorphic De-Squeeze (`2.31:1` on LCD, EVF & HDMI + synced AF boxes)**, **FX30 Cine EI / Cine EI Quick**, **SD Card Speed Bypass**, **Power-Off Shutter Curtain**, **Worldwide 5GHz Wi-Fi Unlock**, and a live **Creative Look Pack Switcher** (**Stock**, **FL2 / FL3**, **Fujifilm**, and **Leica** with live native Sony menu names and built-in **Recommended WB** on-camera notes).
 
 Nothing is **ever** written to camera flash. Pulling the battery for 10 seconds clears Project Wildcard from RAM and returns your camera firmware to stock (**NOT a factory reset** — your custom buttons, My Menu, Memory Recall presets, user LUTs, and personal settings stay completely untouched).
 
@@ -71,34 +71,36 @@ In `v1.0.0` (Fuji Pack `v4.0`), **Acros (`BW`)** and **Movie Astia (`PT`)** were
 
 After one 10-second USB load, unplug the cable and control everything straight inside your Sony menus:
 
-### 1. `Setup → Operation Customize → Wildcard`
-Toggle any feature **ON** or **OFF** anytime right on the camera:
+### 1. `Shooting → Shooting Mode → Wild Shooting`
+Core video and shooting toggles right near the top of Sony's Red Shooting menu (Red #4):
 
 | Toggle | What It Unlocks | Where to Use It |
 |---|---|---|
 | **4K Open Gate (3:2)** | Full-sensor **`3840 × 2560` (3:2, 10-bit 4:2:2)** across **XAVC HS 4K, XAVC S 4K, and XAVC S-I 4K All-Intra** (**24p NTSC / 25p & 50p PAL**) with native 3:2 MP4 headers and synced Gyroflow metadata (`18.76 ms` readout) — or cleanly back to stock `16:9`. Built-in frame-rate guard hides unsupported `30p / 60p / 100p / 120p` while ON. | Movie mode (`4K` formats show an **`OG`** badge when ON; switch to `24p` NTSC or `25p/50p` PAL before toggling ON) |
 | **3:2 Playback Fix** | Enables in-camera playback of `3840 × 2560` Open Gate clips (switches Sony's decoder to the 671 MB 8K pool). Automatically follows Open Gate **and** can be toggled **OFF** independently anytime if Album ↔ Shooting feels slower. | Playback / Movie mode (instant, zero reboot) |
-| **SD Speed Bypass** | Bypasses Sony's SD speed-class lockout in RAM so V60/V30 cards can shoot high-bitrate 120p and All-Intra. | Movie mode (works immediately) |
-| **Power-Off Shutter** | Unlocks Sony's anti-dust shutter curtain on power-off. | After ON here, enable **`Setup → Setup Option → Anti-dust Function → Shutter When Pwr OFF → On`** |
+| **De-Squeeze (1.3x)** | True real-time hardware **1.3x (`2.31:1`) anamorphic de-squeeze** across **LCD, EVF, and HDMI** with synchronized **AF / Eye-AF / Touch Tracking boxes** — zero cropping, zero flash writes, zero CP code patches. Toggles cleanly alongside **4K Open Gate (3:2)** in any order. | Movie & Stills modes (`OFF` by default; toggle `ON` when using a 1.3x / 1.33x anamorphic lens) |
 | **Cine EI / Quick** | Unlocks Sony FX30-style **Cine EI** & **Cine EI Quick** with dual Base ISO (`800 / 2500`) + LUT monitoring. | After ON here, open **`Shooting → Image Quality/Rec → Log Shooting Setting`** |
 
-### 2. `Exposure/Color → Color/Tone → Creative Looks`
-Always boots cleanly on **Sony Stock** on fresh load — switch hardware ISP color packs live anytime (**zero reboot**, real-time in **Stills, 4K Video, 3:2 Open Gate, and EVF**). Sony's native `Creative Look` list, `Fn` screen, headers, and help text automatically rename to match the active pack:
+### 2. `Exposure/Color → Color/Tone → Wild Looks`
+Always boots cleanly on **Stock** on fresh load — switch hardware ISP color packs live anytime (**zero reboot**, real-time in **Stills, 4K Video, 3:2 Open Gate, and EVF**). Sony's native `Creative Look` list, `Fn` screen, headers, and help text automatically rename to match the active pack:
 
 | Pack | Active Creative Look Slots & Live Camera UI Names | Untouched 100% Sony Stock |
 |---|---|---|
-| **Stock** *(Default)* | All 10 original Sony Creative Looks & native names | All 10 (`ST PT NT VV VV2 FL IN SH BW SE`) |
-| **FX2 (FL2 / FL3)** | `IN` → **`FL2 (Film 2)`**, `SH` → **`FL3 (Film 3)`** | `ST PT NT VV VV2 FL BW SE` |
-| **Fujifilm 8-Sim** *(v4.1 Lmat)* | `ST` → **`Provia`**, `PT` → **`Astia`**, `VV` → **`Velvia`**, `VV2` → **`Classic Neg.`**, `FL` → **`Classic Chrome`**, `IN` → **`Pro Neg. Hi`**, `SH` → **`Eterna`**, `BW` → **`Acros`** *(each slot includes a built-in `Rec WB:` note on screen)* | `NT` (Neutral), `SE` (Sepia) |
+| **Stock** *(Default)* | All original Sony Creative Looks & native names | All (`ST PT NT VV VV2 FL IN SH BW SE`) |
+| **FL2 / FL3** | `IN` → **`FL2 (Film 2)`**, `SH` → **`FL3 (Film 3)`** | `ST PT NT VV VV2 FL BW SE` |
+| **Fujifilm** | `ST` → **`Provia`**, `PT` → **`Astia`**, `VV` → **`Velvia`**, `VV2` → **`Classic Neg.`**, `FL` → **`Classic Chrome`**, `IN` → **`Pro Neg. Hi`**, `SH` → **`Eterna`**, `BW` → **`Acros`** *(built-in `Rec WB:` notes on screen)* | `NT` (Neutral), `SE` (Sepia) |
+| **Leica** | `ST` → **`Leica Classic`**, `PT` → **`Leica Contemporary`**, `VV` → **`Leica Eternal`**, `VV2` → **`Leica M9 CCD`**, `FL` → **`Leica Chrome`**, `IN` → **`Leica Brass`**, `SH` → **`Leica Teal`**, `BW` → **`Leica Mono HC`** *(built-in `Rec WB:` notes on screen)* | `NT` (Neutral), `SE` (Sepia) |
 
-### 3. `Shooting → Shooting Mode → De-Squeeze Display`
-Native hardware **1.3x Anamorphic De-Squeeze** tucked right near the top of Sony's Red Shooting menu (Red #4) — **OFF by default** so spherical lenses look normal until you mount an anamorphic lens:
+### 3. `Setup → Operation Customize → Wild Setup`
+Hardware and camera setup utilities tucked neatly in Sony's Setup menu:
 
 | Toggle | What It Unlocks | Where to Use It |
 |---|---|---|
-| **De-Squeeze (1.3x)** | True real-time hardware **1.3x (`2.31:1`) anamorphic de-squeeze** across **LCD, EVF, and HDMI** with synchronized **AF / Eye-AF / Touch Tracking boxes** — zero cropping, zero flash writes, zero CP code patches. Toggles cleanly alongside **4K Open Gate (3:2)** in any order. | Movie & Stills modes (`OFF` by default; toggle `ON` when using a 1.3x / 1.33x anamorphic lens) |
+| **SD Speed Bypass** | Bypasses Sony's SD speed-class lockout in RAM so V60/V30 cards can shoot high-bitrate 120p and All-Intra. | Movie mode (works immediately) |
+| **Power-Off Shutter** | Unlocks Sony's anti-dust shutter curtain on power-off. | After ON here, enable **`Setup → Setup Option → Anti-dust Function → Shutter When Pwr OFF → On`** |
+| **5GHz Wi-Fi** | Unlocks worldwide 5GHz Wi-Fi channels and the **`Wi-Fi Frequency Band`** menu on regional 2.4GHz-locked cameras (100% RAM-only, reversible back to exact factory region on OFF). | After ON here, toggle **`Network → Wi-Fi → Wi-Fi Connect`** OFF→ON once, then connect to 5GHz networks |
 
-> **Tip:** Press the **`?` / Trash** Help button on any row inside `Wildcard`, `Creative Looks`, or `De-Squeeze Display` for built-in notes right on your camera screen. See [docs/CREATIVE_LOOKS.md](docs/CREATIVE_LOOKS.md) for the full color-science breakdown and **Recommended White Balance cheat sheet** for all 8 Fujifilm simulations.
+> **Tip:** Press the **`?` / Trash** Help button on any row inside `Wild Shooting`, `Wild Looks`, `Wild Setup`, or Sony's `Creative Look` menu for built-in notes right on your camera screen. See [docs/CREATIVE_LOOKS.md](docs/CREATIVE_LOOKS.md) for the full color-science breakdown and **Recommended White Balance cheat sheet** for Fujifilm and Leica looks.
 
 ---
 
@@ -148,10 +150,10 @@ Plug a **USB-C PD power bank** into the camera's USB-C port while you swap the b
 
 Unloading only clears Project Wildcard from RAM — **it is NOT a factory reset** and never erases your custom buttons, My Menu, Memory Recall presets, user LUTs, or personal settings:
 
-- **Instant in-camera toggle:** Switch any toggle in **`Wildcard`** to **OFF** or pick **`Stock`** in **`Creative Looks`** anytime.
+- **Instant in-camera toggle:** Switch any toggle in **`Wild Shooting`** or **`Wild Setup`** to **OFF**, or pick **`Stock`** in **`Wild Looks`** anytime.
 - **Full RAM clear back to stock firmware:**
   1. If you used **Cine EI**, set **`Shooting → Image Quality/Rec → Log Shooting Setting → Off`** first.
-  2. If you used **FX2** or **Fujifilm 8-Sim**, select **`Stock`** in **`Creative Looks`** (or run **Restore Creative Looks** in the loader) and **power the camera OFF normally once** so Sony clears its cached look table cleanly.
+  2. If you used **FL2 / FL3**, **Fujifilm**, or **Leica**, select **`Stock`** in **`Wild Looks`** (or run **Restore Creative Looks** in the loader) and **power the camera OFF normally once** so Sony clears its cached look table cleanly.
   3. **Pull the battery for 10 seconds** → both AP Linux RAM and CP sensor RAM return 100% to stock firmware.
 
 ---
@@ -160,7 +162,7 @@ Unloading only clears Project Wildcard from RAM — **it is NOT a factory reset*
 
 - **[Safety & Zero-Flash Architecture (`docs/SAFETY.md`)](docs/SAFETY.md)** — Exact SHA-256 verification, BIONZ X wrong-camera blocklist, 4K frame-rate guard, and building all 20 `.so` modules from C source (`src/`).
 - **[Troubleshooting (`docs/TROUBLESHOOTING.md`)](docs/TROUBLESHOOTING.md)** — Plain-English fixes for Windows/macOS/Android setup, `3:2 Playback Fix`, `Use 24p`/`Use 25/50p`, `dmm_57f_already_divided`, and Cine EI revert.
-- **[Creative Looks & WB Guide (`docs/CREATIVE_LOOKS.md`)](docs/CREATIVE_LOOKS.md)** — Full slot map, Recommended White Balance cheat sheet for all 8 Fujifilm simulations, and `v4.1` Lmat color-science breakdown.
+- **[Wild Looks & WB Guide (`docs/CREATIVE_LOOKS.md`)](docs/CREATIVE_LOOKS.md)** — Full slot map, Recommended White Balance cheat sheet for Fujifilm and Leica looks, and `v4.1` Lmat color-science breakdown.
 
 ---
 

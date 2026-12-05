@@ -83,14 +83,14 @@
     {
       "name": "a6700_looks_pack_ram",
       "file": "a6700_looks_pack_ram.so",
-      "size": 48216,
-      "sha256": "beeb273cd4f43b162e7ae5c5964ad72e1181dcce0f1b522e0ffe44129c94b3c7"
+      "size": 46856,
+      "sha256": "64d2969d641bafc75b03d534e4118f2e7afc377f66308daa25c0aa5982b87596"
     },
     {
       "name": "a6700_og_menu_ram",
       "file": "a6700_og_menu_ram.so",
-      "size": 65320,
-      "sha256": "dff914f24cf85518551556b6fb9e8e7a05acc0885ff86bb986cce4d27fdcd5e4"
+      "size": 62808,
+      "sha256": "dbeefaab04acf8837084c03ad9e76ed41f65eeeb87d6e8146c27b94af0bdaa98"
     },
     {
       "name": "a6700_sd_bypass_ram",

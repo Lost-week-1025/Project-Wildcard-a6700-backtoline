@@ -814,22 +814,22 @@ def _run_multi_session(
 
 
 def cmd_wildcard(jiritsu_mod=None) -> list[tuple[str, str]]:
-    """Install Project Wildcard a6700 native menus (Wildcard + Creative Looks 8-Sim Fuji / FX2 / Stock)."""
+    """Install Project Wildcard a6700 native menus (Wild Shooting / Wild Looks / Wild Setup)."""
     return _run_multi_session(
         banner_title="PROJECT WILDCARD a6700 (FW v2.00) -- NATIVE RAM MENUS",
         steps=[
-            ("Creative Looks Pack (Stock / FX2 / Fuji 8-Sim)", "a6700_looks_pack_ram.so", "wildcard_1_looks_pack"),
-            ("Native Wildcard + Creative Looks Menus",         "a6700_og_menu_ram.so",    "wildcard_2_menus"),
+            ("Wild Looks Pack (Stock / FL2-FL3 / Fujifilm / Leica)", "a6700_looks_pack_ram.so", "wildcard_1_looks_pack"),
+            ("Native Wild Shooting + Wild Looks + Wild Setup Menus", "a6700_og_menu_ram.so",    "wildcard_2_menus"),
         ],
         done_lines=[
             "PROJECT WILDCARD a6700 IS LIVE IN CAMERA RAM!",
             "You can unplug USB now. Open your camera menus:",
-            "  1. Setup -> Operation Customize -> Wildcard",
-            "     (4K Open Gate 3:2 | 3:2 Playback Fix | SD Speed Bypass | Shutter | Cine EI)",
-            "  2. Exposure/Color -> Color/Tone -> Creative Looks",
-            "     (Starts on Sony Stock; live switch to FX2 FL2/FL3 or Fujifilm 8-Sim + Rec WB notes)",
-            "  3. Shooting -> Shooting Mode -> De-Squeeze Display",
-            "     (Hardware 1.3x anamorphic de-squeeze 2.31:1 on LCD/EVF/HDMI + AF boxes; OFF by default)",
+            "  1. Shooting -> Shooting Mode -> Wild Shooting",
+            "     (4K Open Gate 3:2 | 3:2 Playback Fix | De-Squeeze 1.3x | Cine EI / Quick)",
+            "  2. Exposure/Color -> Color/Tone -> Wild Looks",
+            "     (Starts on Stock; live switch to FL2 / FL3, Fujifilm, or Leica + Rec WB notes)",
+            "  3. Setup -> Operation Customize -> Wild Setup",
+            "     (SD Speed Bypass | Power-Off Shutter | 5GHz Wi-Fi)",
         ],
         jiritsu_mod=jiritsu_mod,
     )
