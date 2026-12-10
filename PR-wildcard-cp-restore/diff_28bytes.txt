@@ -1,0 +1,18 @@
+# CP unit0 (key 0x02A40001) -- 28-byte deviation table
+# factory  = stock_unit0.bin  sha256 91d5e040...c22c066c
+# observed = observed_unit0.bin sha256 7d79f816...939d08
+# total diff: 28 bytes / 6 runs; length both 8192; shift = 0
+
+offset           factory(hex)                             observed(hex)                           
+0x1950-0x1952   e5 ff 09                                 00 00 00
+0x1954-0x1956   e5 ff 09                                 00 00 00
+0x1958-0x195F   c0 ff c0 ff c0 ff c0 ff                  00 00 00 00 00 00 00 00
+0x1990-0x1992   d9 ff 0b                                 00 00 00
+0x1994-0x1996   d9 ff 0b                                 00 00 00
+0x1998-0x199F   c0 ff c0 ff c0 ff c0 ff                  00 00 00 00 00 00 00 00
+
+# as int16 LE
+0x1950 factory  e5 ff 09 00 e5 ff 09 00 c0 ff c0 ff c0 ff c0 ff -> [-27, 9, -27, 9, -64, -64, -64, -64]
+       observed 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 -> [0, 0, 0, 0, 0, 0, 0, 0]
+0x1990 factory  d9 ff 0b 00 d9 ff 0b 00 c0 ff c0 ff c0 ff c0 ff -> [-39, 11, -39, 11, -64, -64, -64, -64]
+       observed 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 -> [0, 0, 0, 0, 0, 0, 0, 0]
