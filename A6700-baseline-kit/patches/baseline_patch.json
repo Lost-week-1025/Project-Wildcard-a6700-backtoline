@@ -1,0 +1,184 @@
+{
+  "total_sectors": 22,
+  "total_bytes": 11264,
+  "key_k1": "162c2a3b4bc10da3ff437bf9699ce0957e4aec7524df1ea5bfad7458f987be01",
+  "key_k2": "162c2a3b4bc10da3ff437bf9699ce09517be3b47d4942d325d2a4757ba91c330",
+  "sectors": [
+    {
+      "sector": 302626,
+      "sector_hex": "0x049E22",
+      "changed": true,
+      "plain_sha256": "549bbf72040ad928",
+      "cipher_sha256": "0c970740d2938608",
+      "offset_in_bin": 0
+    },
+    {
+      "sector": 344518,
+      "sector_hex": "0x0541C6",
+      "changed": true,
+      "plain_sha256": "eb765a34bb10b4d2",
+      "cipher_sha256": "0dc085e0b4861a61",
+      "offset_in_bin": 512
+    },
+    {
+      "sector": 345381,
+      "sector_hex": "0x054525",
+      "changed": true,
+      "plain_sha256": "3941257b739f55de",
+      "cipher_sha256": "82b09a0249630930",
+      "offset_in_bin": 1024
+    },
+    {
+      "sector": 345432,
+      "sector_hex": "0x054558",
+      "changed": true,
+      "plain_sha256": "83fb7e6c6dd13387",
+      "cipher_sha256": "7c75b0f678319c59",
+      "offset_in_bin": 1536
+    },
+    {
+      "sector": 345433,
+      "sector_hex": "0x054559",
+      "changed": true,
+      "plain_sha256": "78e732fe8fd75262",
+      "cipher_sha256": "cafa891b611e7770",
+      "offset_in_bin": 2048
+    },
+    {
+      "sector": 345482,
+      "sector_hex": "0x05458A",
+      "changed": true,
+      "plain_sha256": "ddb10edd1762f5d1",
+      "cipher_sha256": "c868e3fde23b802a",
+      "offset_in_bin": 2560
+    },
+    {
+      "sector": 345541,
+      "sector_hex": "0x0545C5",
+      "changed": true,
+      "plain_sha256": "adbcf47ee900360c",
+      "cipher_sha256": "72124bd55c472f11",
+      "offset_in_bin": 3072
+    },
+    {
+      "sector": 506659,
+      "sector_hex": "0x07BB23",
+      "changed": true,
+      "plain_sha256": "7eb73088534a0679",
+      "cipher_sha256": "07e263e1fb9053ba",
+      "offset_in_bin": 3584
+    },
+    {
+      "sector": 506661,
+      "sector_hex": "0x07BB25",
+      "changed": true,
+      "plain_sha256": "f36f5f7779d52b05",
+      "cipher_sha256": "1bc8180fa124becf",
+      "offset_in_bin": 4096
+    },
+    {
+      "sector": 507231,
+      "sector_hex": "0x07BD5F",
+      "changed": true,
+      "plain_sha256": "454e65ed10cb3a9c",
+      "cipher_sha256": "95f75ea159494106",
+      "offset_in_bin": 4608
+    },
+    {
+      "sector": 507502,
+      "sector_hex": "0x07BE6E",
+      "changed": true,
+      "plain_sha256": "2896d12ffd060e45",
+      "cipher_sha256": "eec1d12a79c07810",
+      "offset_in_bin": 5120
+    },
+    {
+      "sector": 532267,
+      "sector_hex": "0x081F2B",
+      "changed": true,
+      "plain_sha256": "f4b4601e52ee7bd1",
+      "cipher_sha256": "8c0a368e78450abc",
+      "offset_in_bin": 5632
+    },
+    {
+      "sector": 736171,
+      "sector_hex": "0x0B3BAB",
+      "changed": true,
+      "plain_sha256": "a4f5e252b5094fce",
+      "cipher_sha256": "ec95b40c4dab84cf",
+      "offset_in_bin": 6144
+    },
+    {
+      "sector": 736563,
+      "sector_hex": "0x0B3D33",
+      "changed": true,
+      "plain_sha256": "965a45256a258d75",
+      "cipher_sha256": "cb8c3a51a1bc8b86",
+      "offset_in_bin": 6656
+    },
+    {
+      "sector": 2272777,
+      "sector_hex": "0x22AE09",
+      "changed": true,
+      "plain_sha256": "70b372c638e52377",
+      "cipher_sha256": "0d108443791b7137",
+      "offset_in_bin": 7168
+    },
+    {
+      "sector": 2272779,
+      "sector_hex": "0x22AE0B",
+      "changed": true,
+      "plain_sha256": "3b01d8049f710297",
+      "cipher_sha256": "a110e4acc58ecf5a",
+      "offset_in_bin": 7680
+    },
+    {
+      "sector": 2339843,
+      "sector_hex": "0x23B403",
+      "changed": true,
+      "plain_sha256": "25c5ae924ee81030",
+      "cipher_sha256": "4b2e4c45024328eb",
+      "offset_in_bin": 8192
+    },
+    {
+      "sector": 2340348,
+      "sector_hex": "0x23B5FC",
+      "changed": true,
+      "plain_sha256": "003c2a1ad1880029",
+      "cipher_sha256": "16320797256d3abc",
+      "offset_in_bin": 8704
+    },
+    {
+      "sector": 2340367,
+      "sector_hex": "0x23B60F",
+      "changed": true,
+      "plain_sha256": "c7ec739f79fe113f",
+      "cipher_sha256": "f005c290d019afd5",
+      "offset_in_bin": 9216
+    },
+    {
+      "sector": 2340368,
+      "sector_hex": "0x23B610",
+      "changed": true,
+      "plain_sha256": "4674aecdfecd90a9",
+      "cipher_sha256": "7334ef1a97088e60",
+      "offset_in_bin": 9728
+    },
+    {
+      "sector": 2340417,
+      "sector_hex": "0x23B641",
+      "changed": true,
+      "plain_sha256": "63b2f6c86066a637",
+      "cipher_sha256": "b5e066b4645feccd",
+      "offset_in_bin": 10240
+    },
+    {
+      "sector": 2340476,
+      "sector_hex": "0x23B67C",
+      "changed": true,
+      "plain_sha256": "6164b3509eee70b8",
+      "cipher_sha256": "f7d8dc17ce04a9fc",
+      "offset_in_bin": 10752
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+# PR-wildcard-cp-restore -- SHA-256 manifest
+7d79f81657ff2143dc620ecb056093d8214f0d6536375cf139807eabd7939d08  observed_unit0.bin
+91d5e04018cacae6afa1e16c19157ebcd72c7833a5de0d0c220bc963c22c066c  stock_unit0.bin
+64ceb9aa0279493eff598cc37e024b51e1573f678f73bdaf2c878f6147d9b209  stock_unit1.bin
+
+# reference hashes (not shipped as files)
+73110eca7ea9b154508bd85b30b7774edaa02af8b67832f4ce6854337033cb02  unit0 FL23-installed state
